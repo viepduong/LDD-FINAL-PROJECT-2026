@@ -9,16 +9,30 @@
 #include <linux/uaccess.h>
 #include <linux/errno.h>
 #include <linux/version.h>
+#include <linux/slab.h>
+#include <linux/mutex.h>
+#include <linux/wait.h>
+#include <linux/moduleparam.h>
 
 #define DEVICE_NAME "sbpipe"
 #define NUM_DEVICES 2
 #define BUFFER_SIZE 128
+#define MIN_CAPACITY 64
+
+static unsigned int capacity = 4096;
+module_param(capacity, uint, 0444);
+MODULE_PARM_DESC(capacity, "Ring buffer size per device in bytes (>= 64)");
 
 struct sb_device {
 	struct cdev cdev;
 	dev_t devt;
 	char buffer[BUFFER_SIZE];
 	size_t data_size;
+	char *buf;
+	size_t head, count;
+	unsigned int writers;
+	struct mutex lock;
+	wait_queue_head_t rq, wq;
 };
 
 static dev_t sb_base_devt;
@@ -139,6 +153,12 @@ static int __init sb_init(void)
 	struct device *dev;
 	int ret, i;
 
+	/* Từ chối yêu cầu nếu kích thước bộ đệm "capacity" cấp phát cho "ring buffer" nhỏ hơn ngưỡng tối thiểu (64 bytes) */
+	if (capacity < MIN_CAPACITY) {
+		pr_err("sbpipe: capacity must be >= %d\n", MIN_CAPACITY);
+		return -EINVAL;
+	}
+	
 	/* Cấp phát dải số gồm NUM_DEVICES (2) minor liên tiếp */
 	ret = alloc_chrdev_region(&sb_base_devt, 0, NUM_DEVICES, DEVICE_NAME);
 	if (ret < 0)
@@ -158,17 +178,32 @@ static int __init sb_init(void)
 		sb_devs[i].devt = MKDEV(MAJOR(sb_base_devt), MINOR(sb_base_devt) + i);
 		sb_devs[i].data_size = 0;
 
+		sb_devs[i].buf = kzalloc(capacity, GFP_KERNEL);
+		if (!sb_devs[i].buf) {
+			ret = -ENOMEM;
+			goto err_devices;
+		}
+		sb_devs[i].head = 0;
+		sb_devs[i].count = 0;
+		sb_devs[i].writers = 0;
+		mutex_init(&sb_devs[i].lock);
+		init_waitqueue_head(&sb_devs[i].rq);
+		init_waitqueue_head(&sb_devs[i].wq);
+
 		cdev_init(&sb_devs[i].cdev, &sb_fops);
 		sb_devs[i].cdev.owner = THIS_MODULE;
 
 		ret = cdev_add(&sb_devs[i].cdev, sb_devs[i].devt, 1);
-		if (ret < 0)
+		if (ret < 0) {
+			kfree(sb_devs[i].buf);
 			goto err_devices;
+		}
 
 		dev = device_create(sb_class, NULL, sb_devs[i].devt, NULL,
 				    "sbpipe%d", i);
 		if (IS_ERR(dev)) {
 			cdev_del(&sb_devs[i].cdev);
+			kfree(sb_devs[i].buf);
 			ret = PTR_ERR(dev);
 			goto err_devices;
 		}
@@ -184,6 +219,7 @@ err_devices:
 	while (--i >= 0) {
 		device_destroy(sb_class, sb_devs[i].devt);
 		cdev_del(&sb_devs[i].cdev);
+		kfree(sb_devs[i].buf);
 	}
 	class_destroy(sb_class);
 err_region:
@@ -198,6 +234,7 @@ static void __exit sb_exit(void)
 	for (i = 0; i < NUM_DEVICES; i++) {
 		device_destroy(sb_class, sb_devs[i].devt);
 		cdev_del(&sb_devs[i].cdev);
+		kfree(sb_devs[i].buf);
 	}
 	class_destroy(sb_class);
 	unregister_chrdev_region(sb_base_devt, NUM_DEVICES);

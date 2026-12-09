@@ -5,7 +5,7 @@ Bài tập lớn cuối học phần **Lập trình điều khiển thiết bị
 Trường Đại học Công Nghệ - ĐHQGHN.
 
 - Sinh viên: Phan Đăng Dương - MSSV 23020797
-- Repo: https://github.com/viepduong/LDD_FINAL_PROJECT_2026
+- Repo: https://github.com/viepduong/LDD-FINAL-PROJECT-2026
 
 `sbpipe` phát triển từ driver `simplebuf` đã học trên lớp. Mỗi thiết bị là một ring buffer
 dùng chung giữa nhiều tiến trình đọc và ghi: không byte nào bị mất, bị đọc hai lần hoặc bị

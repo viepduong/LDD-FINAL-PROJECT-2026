@@ -13,10 +13,10 @@
 #include <linux/mutex.h>
 #include <linux/wait.h>
 #include <linux/moduleparam.h>
+#include <linux/minmax.h>
 
 #define DEVICE_NAME "sbpipe"
 #define NUM_DEVICES 2
-#define BUFFER_SIZE 128
 #define MIN_CAPACITY 64
 
 static unsigned int capacity = 4096;
@@ -26,8 +26,6 @@ MODULE_PARM_DESC(capacity, "Ring buffer size per device in bytes (>= 64)");
 struct sb_device {
 	struct cdev cdev;
 	dev_t devt;
-	char buffer[BUFFER_SIZE];
-	size_t data_size;
 	char *buf;
 	size_t head, count;
 	unsigned int writers;
@@ -59,7 +57,7 @@ static int sb_release(struct inode *inode, struct file *filp)
 {
 	struct sb_device *dev = filp->private_data;
 	mutex_lock(&dev->lock);
-	if(filp->f_mode & FMODE_WRITE)
+	if (filp->f_mode & FMODE_WRITE)
 		dev->writers--;
 	mutex_unlock(&dev->lock);
 	wake_up_interruptible(&dev->rq);
@@ -71,55 +69,73 @@ static ssize_t sb_read(struct file *filp, char __user *buf,
 		       size_t count, loff_t *ppos)
 {
 	struct sb_device *dev = filp->private_data;
-	size_t available, not_copied, copied;
-
+	size_t n, first;
 	if (count == 0)
 		return 0;
-	if (*ppos < 0 || *ppos > (loff_t)BUFFER_SIZE)
-		return -EINVAL;
-	if (*ppos >= (loff_t)dev->data_size)
-		return 0; /* EOF */
 
-	available = dev->data_size - (size_t)*ppos;
-	if (count > available)
-		count = available;
+	if (mutex_lock_interruptible(&dev->lock))
+		return -ERESTARTSYS;
 
-	not_copied = copy_to_user(buf, dev->buffer + (size_t)*ppos, count);
-	copied = count - not_copied;
-	if (copied == 0)
+	if (dev->count == 0) {
+		mutex_unlock(&dev->lock);
+		return -EAGAIN;
+	}
+
+	n = min_t(size_t, count, dev->count);
+	first = min_t(size_t, n, capacity - dev->head);
+	if (copy_to_user(buf, dev->buf + dev->head, first)) {
+		mutex_unlock(&dev->lock);
 		return -EFAULT;
+	}
 
-	*ppos += copied;
-	return copied;
+	if (n > first) {
+		if (copy_to_user(buf + first, dev->buf, n - first)) {
+			mutex_unlock(&dev->lock);
+			return -EFAULT;
+		}
+	}
+
+	dev->head = (dev->head + n) % capacity;
+	dev->count -= n;
+	mutex_unlock(&dev->lock);
+	return n;
 }
 
 static ssize_t sb_write(struct file *filp, const char __user *buf,
 			size_t count, loff_t *ppos)
 {
 	struct sb_device *dev = filp->private_data;
-	size_t available, not_copied, copied;
+	size_t n, tail, first, available;
 
 	if (count == 0)
 		return 0;
-	if (*ppos < 0 || *ppos > (loff_t)BUFFER_SIZE)
-		return -EINVAL;
-	if (*ppos == (loff_t)BUFFER_SIZE)
-		return -ENOSPC;
 
-	available = BUFFER_SIZE - (size_t)*ppos;
-	if (count > available)
-		count = available;
+	if (mutex_lock_interruptible(&dev->lock))
+		return -ERESTARTSYS;
+	
+	available = capacity - dev->count;
+	if (available == 0) {
+		mutex_unlock(&dev->lock);
+		return -EAGAIN;
+	}
 
-	not_copied = copy_from_user(dev->buffer + (size_t)*ppos, buf, count);
-	copied = count - not_copied;
-	if (copied == 0)
+	n = min_t(size_t, count, available);
+	tail = (dev->head + dev->count) % capacity;
+	first = min_t(size_t, n, capacity - tail);
+	if (copy_from_user(dev->buf + tail, buf, first)) {
+		mutex_unlock(&dev->lock);
 		return -EFAULT;
+	}
 
-	*ppos += copied;
-	if (*ppos > (loff_t)dev->data_size)
-		dev->data_size = (size_t)*ppos;
-
-	return copied;
+	if (n > first) {
+		if (copy_from_user(dev->buf, buf + first, n - first)) {
+			mutex_unlock(&dev->lock);
+			return -EFAULT;
+		}
+	}
+	dev->count += n;
+	mutex_unlock(&dev->lock);
+	return n;
 }
 
 static const struct file_operations sb_fops = {
@@ -157,7 +173,6 @@ static int __init sb_init(void)
 
 	for (i = 0; i < NUM_DEVICES; i++) {
 		sb_devs[i].devt = MKDEV(MAJOR(sb_base_devt), MINOR(sb_base_devt) + i);
-		sb_devs[i].data_size = 0;
 
 		sb_devs[i].buf = kzalloc(capacity, GFP_KERNEL);
 		if (!sb_devs[i].buf) {
@@ -170,7 +185,7 @@ static int __init sb_init(void)
 		mutex_init(&sb_devs[i].lock);
 		init_waitqueue_head(&sb_devs[i].rq);
 		init_waitqueue_head(&sb_devs[i].wq);
-
+		
 		cdev_init(&sb_devs[i].cdev, &sb_fops);
 		sb_devs[i].cdev.owner = THIS_MODULE;
 

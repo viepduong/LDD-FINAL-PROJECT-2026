@@ -76,9 +76,21 @@ static ssize_t sb_read(struct file *filp, char __user *buf,
 	if (mutex_lock_interruptible(&dev->lock))
 		return -ERESTARTSYS;
 
-	if (dev->count == 0) {
+	while (dev->count == 0) {
+		if (dev->writers == 0) {
+			mutex_unlock(&dev->lock);
+			return 0;
+		}
+
 		mutex_unlock(&dev->lock);
-		return -EAGAIN;
+		if (filp->f_flags & O_NONBLOCK)
+			return -EAGAIN;
+
+		if (wait_event_interruptible(dev->rq, READ_ONCE(dev->count) > 0 || READ_ONCE(dev->writers) == 0))
+			return -ERESTARTSYS;
+
+		if (mutex_lock_interruptible(&dev->lock))
+			return -ERESTARTSYS;
 	}
 
 	n = min_t(size_t, count, dev->count);
@@ -98,6 +110,7 @@ static ssize_t sb_read(struct file *filp, char __user *buf,
 	dev->head = (dev->head + n) % capacity;
 	dev->count -= n;
 	mutex_unlock(&dev->lock);
+	wake_up_interruptible(&dev->wq);
 	return n;
 }
 
@@ -105,7 +118,7 @@ static ssize_t sb_write(struct file *filp, const char __user *buf,
 			size_t count, loff_t *ppos)
 {
 	struct sb_device *dev = filp->private_data;
-	size_t n, tail, first, available;
+	size_t n, tail, first, available, need;
 
 	if (count == 0)
 		return 0;
@@ -113,12 +126,20 @@ static ssize_t sb_write(struct file *filp, const char __user *buf,
 	if (mutex_lock_interruptible(&dev->lock))
 		return -ERESTARTSYS;
 	
-	available = capacity - dev->count;
-	if (available == 0) {
+	need = (count <= 64) ? count : 1;
+	while (capacity - dev->count < need) {
 		mutex_unlock(&dev->lock);
-		return -EAGAIN;
+		if (filp->f_flags & O_NONBLOCK)
+			return -EAGAIN;
+
+		if (wait_event_interruptible(dev->wq, capacity - READ_ONCE(dev->count) >= need))
+			return -ERESTARTSYS;
+
+		if (mutex_lock_interruptible(&dev->lock))
+			return -ERESTARTSYS;
 	}
 
+	available = capacity - dev->count;
 	n = min_t(size_t, count, available);
 	tail = (dev->head + dev->count) % capacity;
 	first = min_t(size_t, n, capacity - tail);
@@ -135,6 +156,7 @@ static ssize_t sb_write(struct file *filp, const char __user *buf,
 	}
 	dev->count += n;
 	mutex_unlock(&dev->lock);
+	wake_up_interruptible(&dev->rq);
 	return n;
 }
 

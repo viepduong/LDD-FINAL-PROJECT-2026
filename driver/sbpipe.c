@@ -14,6 +14,7 @@
 #include <linux/wait.h>
 #include <linux/moduleparam.h>
 #include <linux/minmax.h>
+#include <linux/poll.h>
 
 #define DEVICE_NAME "sbpipe"
 #define NUM_DEVICES 2
@@ -160,12 +161,33 @@ static ssize_t sb_write(struct file *filp, const char __user *buf,
 	return n;
 }
 
+static __poll_t sb_poll(struct file *filp, poll_table *wait) 
+{
+	struct sb_device *dev = filp->private_data;
+	__poll_t mask = 0;
+	poll_wait(filp, &dev->rq, wait);
+	poll_wait(filp, &dev->wq, wait);
+	mutex_lock(&dev->lock);
+	if (dev->count > 0)
+		mask |= EPOLLIN | EPOLLRDNORM;
+
+	if (capacity - dev->count >= 1)
+		mask |= EPOLLOUT | EPOLLWRNORM;
+
+	if (dev->count == 0 && dev->writers == 0)
+		mask |= EPOLLHUP;
+
+	mutex_unlock(&dev->lock);
+	return mask;
+}
+
 static const struct file_operations sb_fops = {
 	.owner = THIS_MODULE,
 	.open = sb_open,
 	.release = sb_release,
 	.read = sb_read,
 	.write = sb_write,
+	.poll = sb_poll,
 };
 
 static int __init sb_init(void)

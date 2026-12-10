@@ -45,15 +45,25 @@ static int sb_open(struct inode *inode, struct file *filp)
 
 	dev = container_of(inode->i_cdev, struct sb_device, cdev);
 	filp->private_data = dev;
-	pr_info("sbpipe%u: opened\n", MINOR(dev->devt));
+	stream_open(inode, filp);
+	mutex_lock(&dev->lock);
+	if (filp->f_mode & FMODE_WRITE)
+		dev->writers++;
+
+	mutex_unlock(&dev->lock);
+	pr_debug("sbpipe%u: opened\n", MINOR(dev->devt));
 	return 0;
 }
 
 static int sb_release(struct inode *inode, struct file *filp)
 {
 	struct sb_device *dev = filp->private_data;
-
-	pr_info("sbpipe%u: released\n", MINOR(dev->devt));
+	mutex_lock(&dev->lock);
+	if(filp->f_mode & FMODE_WRITE)
+		dev->writers--;
+	mutex_unlock(&dev->lock);
+	wake_up_interruptible(&dev->rq);
+	pr_debug("sbpipe%u: released\n", MINOR(dev->devt));
 	return 0;
 }
 
@@ -112,40 +122,12 @@ static ssize_t sb_write(struct file *filp, const char __user *buf,
 	return copied;
 }
 
-static loff_t sb_llseek(struct file *filp, loff_t offset, int whence)
-{
-	struct sb_device *dev = filp->private_data;
-	loff_t base, new_pos;
-
-	switch (whence) {
-	case SEEK_SET:
-		base = 0;
-		break;
-	case SEEK_CUR:
-		base = filp->f_pos;
-		break;
-	case SEEK_END:
-		base = (loff_t)dev->data_size;
-		break;
-	default:
-		return -EINVAL;
-	}
-
-	if (offset < -base || offset > (loff_t)dev->data_size - base)
-		return -EINVAL;
-
-	new_pos = base + offset;
-	filp->f_pos = new_pos;
-	return new_pos;
-}
-
 static const struct file_operations sb_fops = {
 	.owner = THIS_MODULE,
 	.open = sb_open,
 	.release = sb_release,
 	.read = sb_read,
 	.write = sb_write,
-	.llseek = sb_llseek,
 };
 
 static int __init sb_init(void)
@@ -158,7 +140,6 @@ static int __init sb_init(void)
 		pr_err("sbpipe: capacity must be >= %d\n", MIN_CAPACITY);
 		return -EINVAL;
 	}
-	
 	/* Cấp phát dải số gồm NUM_DEVICES (2) minor liên tiếp */
 	ret = alloc_chrdev_region(&sb_base_devt, 0, NUM_DEVICES, DEVICE_NAME);
 	if (ret < 0)

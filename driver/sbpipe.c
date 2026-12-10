@@ -57,6 +57,7 @@ static int sb_open(struct inode *inode, struct file *filp)
 static int sb_release(struct inode *inode, struct file *filp)
 {
 	struct sb_device *dev = filp->private_data;
+
 	mutex_lock(&dev->lock);
 	if (filp->f_mode & FMODE_WRITE)
 		dev->writers--;
@@ -71,6 +72,7 @@ static ssize_t sb_read(struct file *filp, char __user *buf,
 {
 	struct sb_device *dev = filp->private_data;
 	size_t n, first;
+
 	if (count == 0)
 		return 0;
 
@@ -126,7 +128,7 @@ static ssize_t sb_write(struct file *filp, const char __user *buf,
 
 	if (mutex_lock_interruptible(&dev->lock))
 		return -ERESTARTSYS;
-	
+
 	need = (count <= 64) ? count : 1;
 	while (capacity - dev->count < need) {
 		mutex_unlock(&dev->lock);
@@ -161,10 +163,11 @@ static ssize_t sb_write(struct file *filp, const char __user *buf,
 	return n;
 }
 
-static __poll_t sb_poll(struct file *filp, poll_table *wait) 
+static __poll_t sb_poll(struct file *filp, poll_table *wait)
 {
 	struct sb_device *dev = filp->private_data;
 	__poll_t mask = 0;
+
 	poll_wait(filp, &dev->rq, wait);
 	poll_wait(filp, &dev->wq, wait);
 	mutex_lock(&dev->lock);
@@ -229,7 +232,7 @@ static int __init sb_init(void)
 		mutex_init(&sb_devs[i].lock);
 		init_waitqueue_head(&sb_devs[i].rq);
 		init_waitqueue_head(&sb_devs[i].wq);
-		
+
 		cdev_init(&sb_devs[i].cdev, &sb_fops);
 		sb_devs[i].cdev.owner = THIS_MODULE;
 

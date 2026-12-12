@@ -7,11 +7,25 @@ Quy ước chung: mỗi test là một chương trình C trong `tests/`, chạy 
 | Mục | Nội dung |
 |---|---|
 | Mã số | T01 (`tests/t01_read_data.c`) |
-| Yêu cầu kiểm tra | Bảng "Hành vi bắt buộc", dòng 1: `read()`, tình huống "có dữ liệu" phải trả về tối đa số byte yêu cầu, byte cũ nhất trước, và xóa dữ liệu đã đọc khỏi buffer. |
-| Điều kiện ban đầu | Module `sbpipe.ko` đã nạp với capacity mặc định. `/dev/sbpipe0` rỗng (`drain(0)`). Một fd đọc (`O_RDONLY`) và một fd ghi (`O_WRONLY`) đang mở. |
-| Các bước | 1. `write(wfd, "ABCDEFGH", 8)`.<br>2. `read(rfd, buf, 3)`.<br>3. `read(rfd, buf, 100)` (đọc blocking).<br>4. Đặt `O_NONBLOCK` cho fd đọc, rồi `read(rfd, buf, sizeof buf)`. |
-| Kết quả mong đợi | 1. Trả về 8.<br>2. Trả về 3, nội dung "ABC".<br>3. Trả về 5 (số byte đang có, không chờ đủ 100), nội dung "DEFGH".<br>4. Trả về -1 với `errno == EAGAIN` (buffer rỗng, còn tiến trình ghi). |
+| Yêu cầu kiểm tra | Bảng "Hành vi bắt buộc", dòng 1: `read()`, tình huống "có dữ liệu" phải trả về tối đa số byte yêu cầu, byte cũ nhất trước, và xóa chúng khỏi buffer |
+| Điều kiện ban đầu | Module `sbpipe.ko` đã nạp với capacity mặc định. `/dev/sbpipe0` rỗng (`drain(0)`). Một fd đọc (`O_RDONLY`) và một fd ghi (`O_WRONLY`) cùng mở trên `/dev/sbpipe0`; fd ghi được giữ mở suốt test nên thiết bị luôn còn một tiến trình ghi |
+| Các bước | 1. `write(wfd, "ABCDEFGH", 8)`.<br>2. `read(rfd, buf, 3)`.<br>3. `read(rfd, buf, 100)` (đọc blocking).<br>4. Đặt `O_NONBLOCK` cho fd đọc, rồi `read(rfd, buf, sizeof buf)` |
+| Kết quả mong đợi | 1. Trả về 8.<br>2. Trả về 3, nội dung "ABC".<br>3. Trả về 5 (số byte đang có, không chờ đủ 100), nội dung "DEFGH".<br>4. Trả về -1 với `errno == EAGAIN` (buffer rỗng, còn tiến trình ghi) |
 | Tiêu chí đạt | Cả 6 kiểm tra `CHECK` đều PASS, in `failures=0`, mã thoát 0, trong vòng 10 giây |
 | Tiêu chí không đạt | Bất kỳ `CHECK` nào FAIL (mã thoát 1), hoặc quá 10 giây (`alarm`) |
-| Kiểm chứng test | Đã chạy trên driver cố ý hỏng: bỏ dòng `count -= n` trong `sb_read`. Kết quả: 3 FAIL (số byte và nội dung của bước 3, và `EAGAIN` ở bước 4). Log: `logs/t01_mutant_count_dec.log`. |
+| Kiểm chứng test | Đã chạy trên driver cố ý hỏng: bỏ dòng `count -= n` trong `sb_read`. Kết quả: 3 FAIL (số byte và nội dung của bước 3, và `EAGAIN` của bước 4), mã thoát 1. Log: `logs/t01_mutant_count_dec.log`. Sau khi hoàn nguyên driver: 6 PASS, mã thoát 0 |
 | Ghi chú | Bước 4 chứng minh dữ liệu đã đọc bị xóa khỏi buffer. Hành vi `O_NONBLOCK` ở các tình huống khác được kiểm bởi T07. |
+
+## T02 — read ngủ khi buffer rỗng và còn tiến trình ghi
+
+| Mục | Nội dung |
+|---|---|
+| Mã số | T02 (`tests/t02_read_blocks.c`) |
+| Yêu cầu kiểm tra | Bảng "Hành vi bắt buộc", dòng 2: `read()`, tình huống "buffer rỗng, vẫn còn tiến trình ghi đang mở thiết bị" phải ngủ cho đến khi có dữ liệu |
+| Điều kiện ban đầu | Module `sbpipe.ko` đã nạp. `/dev/sbpipe0` rỗng (`drain(0)`). Fd đọc (blocking) và fd ghi cùng mở trên `/dev/sbpipe0`, fd ghi giữ mở suốt test. Một thread được tạo để thực hiện `read` |
+| Các bước | 1. Thread gọi `read(rfd, buf, 16)` trên thiết bị rỗng.<br>2. Luồng chính chờ 300 ms, kiểm tra thread chưa trả về.<br>3. Luồng chính `write(wfd, "xyz", 3)`.<br>4. Chờ thread kết thúc tối đa 5 s.<br>5. Kiểm giá trị trả về và nội dung đã đọc |
+| Kết quả mong đợi | 1. Sau 300 ms thread vẫn đang chặn trong `read`.<br>2. `write` trả về 3.<br>3. Thread kết thúc trong 5 s.<br>4. `read` trả về 3.<br>5. Nội dung đọc được là "xyz" |
+| Tiêu chí đạt | Cả 5 kiểm tra `CHECK` PASS, in `failures=0`, mã thoát 0 |
+| Tiêu chí không đạt | Bất kỳ `CHECK` nào FAIL (mã thoát 1), kể cả khi thread không tỉnh dậy trong 5 s, hoặc quá 10 s (`alarm`) |
+| Kiểm chứng test | Đã chạy trên driver cố ý hỏng M3: bỏ `wake_up_interruptible(&d->rq)` trong `sb_write`. Kết quả: thread không tỉnh dậy nên FAIL ở kiểm tra "tỉnh dậy trong vòng 5 s", mã thoát 1. Log: `logs/t02_mutant_no_wakeup.log`. Hoàn nguyên driver: 5 PASS, mã thoát 0 |
+| Ghi chú | Mở fd ghi trước khi tạo thread; nếu không `read` trả 0 (hết file) ngay, đó là hành vi của T03. |

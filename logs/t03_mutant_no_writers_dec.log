@@ -1,0 +1,6 @@
+running test: T03
+PASS: (a) rỗng, chưa có writer nào: read trả về 0 (hết file)
+PASS: (b) rỗng, còn writer: sau 300 ms read vẫn đang ngủ
+FAIL: (b) writer cuối đóng: thread đọc tỉnh dậy trong vòng 5 s (t03_read_eof.c:53)
+failures=1
+1

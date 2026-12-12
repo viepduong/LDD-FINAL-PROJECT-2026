@@ -71,3 +71,17 @@ Quy ước chung: mỗi test là một chương trình C trong `tests/`, chạy 
 | Tiêu chí không đạt | Bất kỳ `CHECK` nào FAIL (mã thoát 1), hoặc quá 10 s (`alarm`) |
 | Kiểm chứng test | Đã chạy trên driver cố ý hỏng: bỏ `wake_up_interruptible(&dev->wq)` trong `sb_read`. Kết quả: writer không được đánh thức nên FAIL ở kiểm tra "thread ghi tỉnh dậy trong vòng 5 s", mã thoát 1. Log: `logs/t05_mutant_no_wake_wq.log`. Hoàn nguyên driver: 8 PASS, mã thoát 0 |
 | Ghi chú | Số byte giải phóng (100) lớn hơn 40 để đủ chỗ cho khối ghi nguyên khối (`write` ≤ 64 byte). Trường hợp giải phóng chưa đủ chỗ cho khối đó được kiểm bởi T06. |
+
+## T06 — write ≤ 64 byte lưu nguyên khối
+
+| Mục | Nội dung |
+|---|---|
+| Mã số | T06 (`tests/t06_write_atomic.c`) |
+| Yêu cầu kiểm tra | Bảng "Hành vi bắt buộc", dòng 6: `write()` tối đa 64 byte, mọi trường hợp, phải lưu toàn bộ một lần, không bao giờ xen kẽ với byte của tiến trình ghi khác |
+| Điều kiện ban đầu | Module `sbpipe.ko` đã nạp. `/dev/sbpipe0` rỗng (`drain(0)`). Fd đọc và fd ghi (blocking) cùng mở trên `/dev/sbpipe0`. Dung lượng `cap` lấy từ `get_cap()` |
+| Các bước | 1. Làm đầy buffer, chỉ chừa 10 byte trống (`fill_to(wfd, cap - 10)`); chuẩn bị khối 64 byte nối tiếp mẫu `pat(cap - 10 + i)`.<br>2. Đặt `O_NONBLOCK`, `write(wfd, buf, 64)`, rồi trả fd về blocking.<br>3. Thread ghi blocking khối 64 byte; luồng chính chờ 300 ms, kiểm tra thread chưa trả về.<br>4. Đọc 53 byte (trống còn 63); chờ 300 ms, kiểm tra thread vẫn ngủ.<br>5. Đọc thêm 1 byte (trống đủ 64); chờ thread kết thúc tối đa 5 s.<br>6. Đọc phần còn lại của buffer, kiểm tra số byte và thứ tự |
+| Kết quả mong đợi | 1. Buffer chứa `pat(0) .. pat(cap - 11)`, còn trống 10 byte.<br>2. Trả về -1 với `errno == EAGAIN`, không byte nào được lưu.<br>3. Thread vẫn đang ngủ.<br>4. 53 byte đọc ra là `pat(0) .. pat(52)`; thread vẫn ngủ vì trống 63 < 64.<br>5. Byte đọc thêm là `pat(53)`; thread tỉnh dậy trong 5 s và `write` trả về 64.<br>6. Phần còn lại dài đúng `cap` byte, nội dung liên tục `pat(54) .. pat(cap + 53)`, khối 64 byte nằm trọn sau dữ liệu cũ |
+| Tiêu chí đạt | Cả 11 kiểm tra `CHECK` PASS, in `failures=0`, mã thoát 0 |
+| Tiêu chí không đạt | Bất kỳ `CHECK` nào FAIL (mã thoát 1), hoặc quá 10 s (`alarm`) |
+| Kiểm chứng test | Đã chạy trên driver cố ý hỏng: `write` ≤ 64 byte cũng bị ghi một phần (số byte cần chỗ trống luôn bằng 1). Kết quả: 5 FAIL (`EAGAIN` ở bước 2, thread vẫn ngủ ở bước 4, giá trị trả về `write`, số byte và thứ tự ở bước 6), mã thoát 1. Log: `logs/t06_mutant_partial_write.log`. Hoàn nguyên driver: 11 PASS, mã thoát 0 |
+| Ghi chú | Kiểm tra "trống 63 byte vẫn ngủ" chứng minh writer kiểm tra lại điều kiện sau khi được đánh thức (vòng `while`). Tính nguyên khối khi nhiều writer chạy đồng thời được kiểm bởi stress test S1. |

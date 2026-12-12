@@ -1,0 +1,31 @@
+# S1 mutant M1: bỏ khóa (mutex_lock/mutex_unlock/mutex_lock_interruptible thành no-op)
+# Hậu quả: head/count bị tranh chấp, bản ghi bị đọc trùng, bị mất, sai thứ tự.
+# Kết quả: test phải FAIL (5 CHECK). Chạy 20 s (STRESS_SECONDS=20).
+running test: S1
+S1: 4 writer + 4 reader, chạy 20 s
+S1: đã chạy 10 s / 20 s
+S1: thực tế 20408 ms; ghi 4174276, đọc 4169731 bản ghi (204318 bản ghi/s)
+S1: writer 0 ghi 1051942 bản ghi
+S1: writer 1 ghi 1057345 bản ghi
+S1: writer 2 ghi 1030708 bản ghi
+S1: writer 3 ghi 1034281 bản ghi
+S1: reader 0 đọc 1040460 bản ghi
+S1: reader 1 đọc 1047950 bản ghi
+S1: reader 2 đọc 1048406 bản ghi
+S1: reader 3 đọc 1032915 bản ghi
+S1: lỗi: sai định dạng/checksum=877, đọc hai lần=2145287, mất=2149832
+S1: lỗi: sai thứ tự=370241, read lệch độ dài=0, write lỗi=0
+PASS: mọi writer kết thúc đúng hạn, không treo
+PASS: mọi reader kết thúc đúng hạn (nhận EOF), không treo
+PASS: mọi lần write 64 byte đều trả đúng 64 (nguyên khối)
+PASS: mọi lần read đều trả đúng 64 byte (không bản ghi bị cắt)
+FAIL: không bản ghi nào sai định dạng hoặc sai checksum (tests/s1_stress.c:239)
+FAIL: không bản ghi nào bị đọc hai lần (tests/s1_stress.c:240)
+FAIL: không bản ghi nào bị mất (mọi cặp writer, seq đều được đọc) (tests/s1_str)
+FAIL: tổng số bản ghi đọc bằng tổng số bản ghi ghi (tests/s1_stress.c:242)
+FAIL: mỗi reader thấy seq của từng writer tăng dần (tests/s1_stress.c:243)
+PASS: cả 4 writer đều ghi được dữ liệu và reader đọc được dữ liệu
+PASS: sau khi kết thúc: thiết bị rỗng và hết writer (read trả 0)
+failures=5
+exit=1
+# dmesg sau khi chạy: trống (không KASAN/BUG/WARNING; kernel không hỏng, chỉ sai dữ liệu)

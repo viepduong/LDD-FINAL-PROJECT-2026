@@ -207,3 +207,16 @@ Quy ước chung: mỗi test là một chương trình C trong `tests/`, chạy 
 | Tiêu chí đạt | 20/20 CHECK PASS, `failures=0`, exit 0 |
 | Tiêu chí không đạt | Bất kỳ CHECK FAIL (exit 1) |
 | Mutant | Mutant 1: bỏ kiểm tra `capacity < MIN_CAPACITY` trong `sb_init`: `capacity=63` nạp được, 4 CHECK nhóm kiểm tham số FAIL (`logs/t15_mutant_no_capacity_check.log`). Mutant 2: `sb_read` quên offset `+ first` ở đoạn copy thứ hai: 4 CHECK wrap FAIL (`logs/t15_mutant_wrap_offset.log`). |
+
+### S1 - Stress 4 writer + 4 reader
+
+| Mục | Nội dung |
+|---|---|
+| Mã số | S1 (`tests/s1_stress.c`) |
+| Yêu cầu | Đề bài: kiểm thử tải với tối thiểu 4 writer và 4 reader chạy đồng thời tối thiểu 60 giây; dữ liệu không bị mất, trùng, trộn; không treo |
+| Điều kiện ban đầu | Module sbpipe đã nạp (capacity mặc định 4096), thiết bị `/dev/sbpipe0` rỗng, không còn file mở, chạy với quyền root. Biến môi trường `STRESS_SECONDS` (mặc định 60) chỉnh thời gian chạy khi phát triển. |
+| Các bước | 1. Mở trước cả 4 fd ghi, rồi 4 fd đọc trên `/dev/sbpipe0`.<br>2. Chạy 4 reader rồi 4 writer, mỗi bên một thread, trong `STRESS_SECONDS` giây.<br>3. Mỗi writer lặp ghi bản ghi 64 byte (magic, id writer, seq, 44 byte mẫu, checksum FNV-1a), blocking, mỗi `write` phải trả đúng 64.<br>4. Mỗi reader lặp đọc 64 byte, kiểm định dạng và checksum, đánh dấu (writer, seq) vào bitmap dùng chung, kiểm seq của từng writer tăng dần theo từng reader.<br>5. Hết giờ: đặt cờ dừng; writer đóng fd; reader đọc nốt rồi nhận EOF. Chờ mọi thread trong hạn chung 20 giây.<br>6. Đối chiếu tổng kết: mất, trùng, sai checksum, sai thứ tự, tổng ghi so với tổng đọc; kiểm thiết bị rỗng và hết writer. |
+| Kết quả mong đợi | 5. Mọi thread kết thúc đúng hạn (không treo).<br>3-4. Mọi `write` trả 64, mọi `read` trả 64 (không bản ghi bị cắt), không bản ghi sai định dạng hoặc sai checksum, không bản ghi bị đọc hai lần, không bản ghi bị mất, seq tăng dần theo từng reader.<br>6. Tổng bản ghi đọc bằng tổng bản ghi ghi; cả 4 writer ghi được dữ liệu; sau khi kết thúc thiết bị rỗng và `read` trả 0. |
+| Tiêu chí đạt | 11/11 CHECK PASS, `failures=0`, exit 0; `dmesg` không có Oops, BUG, WARNING, lockdep, KASAN |
+| Tiêu chí không đạt | Bất kỳ CHECK FAIL (exit 1), thread treo quá hạn, hoặc `dmesg` có cảnh báo từ kernel |
+| Mutant | M1 bỏ khóa (`mutex_lock`, `mutex_unlock`, `mutex_lock_interruptible` thành no-op): 5 CHECK FAIL (sai checksum, đọc trùng, mất, tổng lệch, sai thứ tự), hơn 2 triệu bản ghi bị đọc trùng và mất sau 20 s (`logs/s1_mutant_m1_no_lock.log`). M2 `sb_read` ngủ khi giữ khóa: deadlock, 4 CHECK FAIL (writer và reader không kết thúc, không có dữ liệu), thoát sau 30 s nhờ hạn chờ chung (`logs/s1_mutant_m2_sleep_with_lock.log`). |

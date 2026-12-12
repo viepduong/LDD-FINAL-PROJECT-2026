@@ -1,0 +1,115 @@
+### t01 (exit=0)
+
+### t02 (exit=0)
+
+### t03 (exit=0)
+
+### t04 (exit=0)
+
+### t05 (exit=0)
+
+### t06 (exit=0)
+
+### t07 (exit=0)
+
+### t08 (exit=0)
+
+### t09 (exit=0)
+
+### t10 (exit=0)
+
+### t11 (exit=0)
+
+### t12 (exit=0)
+[  112.149691] sbpipe: unregistered all devices
+[  112.379900] sbpipe: registered sbpipe0 (major=248, minor=0)
+[  112.384618] sbpipe: registered sbpipe1 (major=248, minor=1)
+[  112.524581] sbpipe: unregistered all devices
+[  112.705214] sbpipe: registered sbpipe0 (major=248, minor=0)
+[  112.710236] sbpipe: registered sbpipe1 (major=248, minor=1)
+[  112.848417] sbpipe: unregistered all devices
+[  113.011779] sbpipe: registered sbpipe0 (major=248, minor=0)
+[  113.017446] sbpipe: registered sbpipe1 (major=248, minor=1)
+[  113.143970] sbpipe: unregistered all devices
+[  113.306100] sbpipe: registered sbpipe0 (major=248, minor=0)
+[  113.316167] sbpipe: registered sbpipe1 (major=248, minor=1)
+[  113.446289] sbpipe: unregistered all devices
+[  113.609613] sbpipe: registered sbpipe0 (major=248, minor=0)
+[  113.613355] sbpipe: registered sbpipe1 (major=248, minor=1)
+[  113.743361] sbpipe: unregistered all devices
+[  113.899300] sbpipe: registered sbpipe0 (major=248, minor=0)
+[  113.905463] sbpipe: registered sbpipe1 (major=248, minor=1)
+[  114.028559] sbpipe: unregistered all devices
+[  114.205424] sbpipe: registered sbpipe0 (major=248, minor=0)
+[  114.209399] sbpipe: registered sbpipe1 (major=248, minor=1)
+[  114.336990] sbpipe: unregistered all devices
+[  114.497682] sbpipe: registered sbpipe0 (major=248, minor=0)
+[  114.502605] sbpipe: registered sbpipe1 (major=248, minor=1)
+[  114.628435] sbpipe: unregistered all devices
+[  114.788833] sbpipe: registered sbpipe0 (major=248, minor=0)
+[  114.794151] sbpipe: registered sbpipe1 (major=248, minor=1)
+[  114.920219] sbpipe: unregistered all devices
+[  115.085260] sbpipe: registered sbpipe0 (major=248, minor=0)
+[  115.088805] sbpipe: registered sbpipe1 (major=248, minor=1)
+[  115.225544] sbpipe: unregistered all devices
+[  115.444696] sbpipe: registered sbpipe0 (major=248, minor=0)
+[  115.449430] sbpipe: registered sbpipe1 (major=248, minor=1)
+[  115.581222] sbpipe: unregistered all devices
+[  115.746442] sbpipe: registered sbpipe0 (major=248, minor=0)
+[  115.759538] sbpipe: registered sbpipe1 (major=248, minor=1)
+[  115.884300] sbpipe: unregistered all devices
+[  116.031070] sbpipe: registered sbpipe0 (major=248, minor=0)
+[  116.033735] sbpipe: registered sbpipe1 (major=248, minor=1)
+[  116.163739] sbpipe: unregistered all devices
+[  116.323890] sbpipe: registered sbpipe0 (major=248, minor=0)
+[  116.326481] sbpipe: registered sbpipe1 (major=248, minor=1)
+[  116.455113] sbpipe: unregistered all devices
+[  116.618169] sbpipe: registered sbpipe0 (major=248, minor=0)
+[  116.623302] sbpipe: registered sbpipe1 (major=248, minor=1)
+[  116.754075] sbpipe: unregistered all devices
+[  116.932597] sbpipe: registered sbpipe0 (major=248, minor=0)
+[  116.935168] sbpipe: registered sbpipe1 (major=248, minor=1)
+[  117.117312] sbpipe: unregistered all devices
+[  117.297891] sbpipe: registered sbpipe0 (major=248, minor=0)
+[  117.303242] sbpipe: registered sbpipe1 (major=248, minor=1)
+[  117.441444] sbpipe: unregistered all devices
+[  117.605449] sbpipe: registered sbpipe0 (major=248, minor=0)
+[  117.608638] sbpipe: registered sbpipe1 (major=248, minor=1)
+[  117.741579] sbpipe: unregistered all devices
+[  117.899343] sbpipe: registered sbpipe0 (major=248, minor=0)
+[  117.906211] sbpipe: registered sbpipe1 (major=248, minor=1)
+[  118.049275] sbpipe: unregistered all devices
+[  118.215771] sbpipe: registered sbpipe0 (major=248, minor=0)
+[  118.220518] sbpipe: registered sbpipe1 (major=248, minor=1)
+[  118.350562] sbpipe: unregistered all devices
+[  118.535080] sbpipe: registered sbpipe0 (major=248, minor=0)
+[  118.541628] sbpipe: registered sbpipe1 (major=248, minor=1)
+
+### t13 (exit=0)
+[  119.764022] sbpipe: unregistered all devices
+[  119.986670] sbpipe: registered sbpipe0 (major=248, minor=0)
+[  119.989579] sbpipe: registered sbpipe1 (major=248, minor=1)
+
+### t14 (exit=0)
+
+### t15 (exit=0)
+[  121.166971] sbpipe: unregistered all devices
+[  121.341663] sbpipe: registered sbpipe0 (major=248, minor=0)
+[  121.345738] sbpipe: registered sbpipe1 (major=248, minor=1)
+[  121.504636] sbpipe: unregistered all devices
+[  121.671696] sbpipe: registered sbpipe0 (major=248, minor=0)
+[  121.674908] sbpipe: registered sbpipe1 (major=248, minor=1)
+[  121.830557] sbpipe: unregistered all devices
+[  121.987918] sbpipe: capacity must be >= 64
+[  122.164429] sbpipe: capacity must be >= 64
+[  122.327584] sbpipe: registered sbpipe0 (major=248, minor=0)
+[  122.329519] sbpipe: registered sbpipe1 (major=248, minor=1)
+
+### s1 (exit=0)
+[  161.626447] hrtimer: interrupt took 3194551 ns
+
+### s2 (exit=0)
+
+### rmmod
+[  213.989894] sbpipe: unregistered all devices
+

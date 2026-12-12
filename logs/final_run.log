@@ -1,0 +1,350 @@
+không có gcc/make hoặc không có mã nguồn: dùng chương trình đã biên dịch sẵn
+=== Môi trường ===
+Linux uetsys 5.15.163-edu #2 SMP Wed Dec 9 21:54:47 +07 2026 x86_64 x86_64 x86_64 GNU/Linux
+Sat Dec 12 16:39:08 UTC 2026
+STRESS_SECONDS=60 S2_SECONDS=30
+module: /home/student/sbpipe.ko; chương trình: /home/student
+
+=== Nạp module ===
+đã nạp sbpipe
+
+=== t01 ===
+running test: T01
+PASS: write 8 byte: trả về 8
+PASS: read(3): trả về đúng 3 byte
+PASS: read(3): 3 byte đầu là ABC (cũ nhất đọc trước)
+PASS: read(100): trả về 5 byte còn lại, không chờ đủ 100
+PASS: read(100): 5 byte còn lại là DEFGH, đúng thứ tự
+PASS: buffer rỗng, còn writer, O_NONBLOCK: read trả -1/EAGAIN
+failures=0
+
+=== t02 ===
+running test: T02
+PASS: buffer rỗng, còn writer: sau 300 ms read vẫn đang ngủ
+PASS: write 3 byte: trả về 3
+PASS: có dữ liệu: thread đọc tỉnh dậy trong vòng 5 s
+PASS: read đã ngủ trả về đúng 3 byte
+PASS: dữ liệu nhận được là xyz
+failures=0
+
+=== t03 ===
+running test: T03
+PASS: (a) rỗng, chưa có writer nào: read trả về 0 (hết file)
+PASS: (b) rỗng, còn writer: sau 300 ms read vẫn đang ngủ
+PASS: (b) writer cuối đóng: thread đọc tỉnh dậy trong vòng 5 s
+PASS: (b) thread tỉnh dậy nhận 0 (hết file)
+PASS: (c) write 3 byte: trả về 3
+PASS: (c) hết writer nhưng còn dữ liệu: read trả về 3 byte
+PASS: (c) 3 byte đọc được là ABC
+PASS: (c) dữ liệu đã hết, không còn writer: read trả về 0
+failures=0
+
+=== t04 ===
+running test: T04
+PASS: chuẩn bị: ghi được cap - 10 byte, còn trống 10 byte
+PASS: write 200 byte khi chỉ còn 10 byte trống: trả về 10
+PASS: write một phần không bị chặn (dưới 300 ms)
+PASS: buffer đã đầy: write nonblocking trả -1/EAGAIN
+PASS: read lấy ra đúng cap byte (buffer đã đầy)
+PASS: nội dung là mẫu liên tục: 10 byte lưu thêm là 10 byte đầu của dữ liệu ghi
+failures=0
+
+=== t05 ===
+running test: T05
+PASS: chuẩn bị: buffer đã đầy đúng cap byte
+PASS: buffer đầy: sau 300 ms write 40 byte vẫn đang ngủ
+PASS: reader đọc ra 100 byte, giải phóng chỗ trong buffer
+PASS: 100 byte đọc ra là pat(0) .. pat(99) (cũ nhất đọc trước)
+PASS: có chỗ trống: thread ghi tỉnh dậy trong vòng 5 s
+PASS: write đã ngủ ghi đủ 40 byte
+PASS: read lấy ra phần còn lại: cap - 60 byte
+PASS: phần còn lại đúng thứ tự: 40 byte của writer nằm sau dữ liệu cũ
+failures=0
+
+=== t06 ===
+running test: T06
+PASS: chuẩn bị: ghi được cap - 10 byte, còn trống 10 byte
+PASS: trống 10 byte: write 64 byte nonblocking trả -1/EAGAIN
+PASS: trống 10 byte: sau 300 ms write 64 byte blocking vẫn đang ngủ
+PASS: reader đọc ra 53 byte, trống còn 63 byte
+PASS: 53 byte đọc ra là pat(0) .. pat(52) (cũ nhất đọc trước)
+PASS: trống 63 byte: write 64 byte vẫn ngủ, không ghi nửa chừng
+PASS: reader đọc thêm 1 byte là pat(53), trống đủ 64 byte
+PASS: trống đủ 64 byte: thread ghi tỉnh dậy trong vòng 5 s
+PASS: write đã ngủ ghi đủ 64 byte một lần
+PASS: read lấy ra phần còn lại: đúng cap byte
+PASS: phần còn lại đúng thứ tự: khối 64 byte nằm trọn sau dữ liệu cũ
+failures=0
+
+=== t07 ===
+running test: T07
+PASS: (a) rỗng, còn writer: read nonblocking trả -1/EAGAIN
+PASS: (a) read nonblocking không bị chặn
+PASS: chuẩn bị (b): buffer đã đầy đúng cap byte
+PASS: (b) đầy: write 1 byte nonblocking trả -1/EAGAIN
+PASS: (b) đầy: write 200 byte nonblocking trả -1/EAGAIN
+PASS: (b) write nonblocking khi đầy không bị chặn
+PASS: chuẩn bị (c): đọc ra 30 byte, trống còn 30 byte
+PASS: (c) trống 30 byte: write 40 byte nonblocking trả -1/EAGAIN
+PASS: (c) không ghi nửa chừng: write đúng 30 byte trống thành công
+PASS: (c) buffer đầy lại: write 1 byte nonblocking trả -1/EAGAIN
+PASS: (c) các write nonblocking không bị chặn
+failures=0
+
+=== t08 ===
+running test: T08
+PASS: (a) rỗng, còn writer: read đang ngủ
+PASS: (a) nhận signal: thread đọc thoát khỏi read trong vòng 5 s
+PASS: (a) read bị signal ngắt: trả về -1
+PASS: (a) errno là EINTR (kernel trả -ERESTARTSYS, không có SA_RESTART)
+PASS: (a) handler của signal đã chạy
+PASS: (b) rỗng, còn writer: read đang ngủ
+PASS: (b) handler của signal đã chạy
+PASS: (b) có SA_RESTART: read tự chạy lại và vẫn đang ngủ
+PASS: (b) ghi 1 byte để đánh thức reader
+PASS: (b) có dữ liệu: thread đọc tỉnh dậy trong vòng 5 s
+PASS: (b) read đã chạy lại và trả về 1 byte vừa ghi
+PASS: chuẩn bị (c): buffer đã đầy đúng cap byte
+PASS: (c) đầy: write 40 byte đang ngủ
+PASS: (c) nhận signal: thread ghi thoát khỏi write trong vòng 5 s
+PASS: (c) write bị signal ngắt: trả về -1
+PASS: (c) errno là EINTR (kernel trả -ERESTARTSYS, không có SA_RESTART)
+PASS: (c) handler của signal đã chạy
+failures=0
+
+=== t09 ===
+running test: T09
+PASS: chuẩn bị (a): ghi sẵn 8 byte ABCDEFGH
+PASS: (a) read vào con trỏ sai (void *)1 trả -1/EFAULT
+PASS: (a) sau EFAULT: buffer vẫn nguyên 8 byte ABCDEFGH, không mất byte
+PASS: chuẩn bị (b): ghi sẵn 8 byte ABCDEFGH
+PASS: (b) read vào buffer vắt qua trang đã munmap trả -1/EFAULT
+PASS: (b) sau EFAULT: buffer vẫn nguyên 8 byte ABCDEFGH, không mất byte
+PASS: chuẩn bị (c): ghi sẵn 8 byte ABCDEFGH
+PASS: (c) write từ con trỏ sai (void *)1 trả -1/EFAULT
+PASS: (c) sau EFAULT: buffer vẫn nguyên 8 byte ABCDEFGH, không thừa byte
+PASS: chuẩn bị (d): ghi sẵn 8 byte ABCDEFGH
+PASS: (d) write từ buffer vắt qua trang đã munmap trả -1/EFAULT
+PASS: (d) sau EFAULT: buffer vẫn nguyên 8 byte ABCDEFGH, không thừa byte
+failures=0
+
+=== t10 ===
+running test: T10
+PASS: P1 rỗng, còn writer: không báo POLLIN, không báo POLLHUP
+PASS: P1 rỗng: báo POLLOUT (còn chỗ ghi)
+PASS: chuẩn bị P2: ghi 3 byte
+PASS: P2 có dữ liệu: báo POLLIN
+PASS: P2 còn chỗ trống: vẫn báo POLLOUT
+PASS: chuẩn bị P3: buffer đã đầy đúng cap byte
+PASS: P3 đầy: không báo POLLOUT
+PASS: P3 đầy: báo POLLIN
+PASS: chuẩn bị P4: đọc ra 1 byte, trống còn đúng 1 byte
+PASS: P4 còn 1 byte trống: báo POLLOUT
+PASS: P5 rỗng, còn writer: poll(POLLIN) đang chờ
+PASS: P5 ghi 1 byte để đánh thức poll
+PASS: P5 có dữ liệu: poll tỉnh dậy trong vòng 5 s
+PASS: P5 poll trả về 1 và báo POLLIN
+PASS: chuẩn bị P6: buffer đã đầy đúng cap byte
+PASS: P6 đầy: poll(POLLOUT) đang chờ
+PASS: P6 đọc ra 1 byte để giải phóng chỗ
+PASS: P6 có chỗ trống: poll tỉnh dậy trong vòng 5 s
+PASS: P6 poll trả về 1 và báo POLLOUT
+PASS: P7 rỗng, còn writer: poll(POLLIN) đang chờ
+PASS: P7 writer cuối đóng: poll tỉnh dậy trong vòng 5 s
+PASS: P7 poll trả về 1 và báo POLLHUP
+PASS: P8 rỗng, hết writer: báo POLLHUP, không báo POLLIN
+PASS: chuẩn bị P8: ghi 3 byte rồi đóng writer cuối
+PASS: P8 còn dữ liệu, hết writer: báo POLLIN, chưa báo POLLHUP
+PASS: P8 đọc ra 3 byte còn lại
+PASS: P8 đã đọc hết, hết writer: chỉ còn POLLHUP
+failures=0
+
+=== t11 ===
+running test: T11
+PASS: chuẩn bị: đọc được /sys/module/sbpipe/refcnt
+PASS: còn file đang mở: refcnt của module tăng
+rmmod: ERROR: Module sbpipe is in use
+PASS: còn file đang mở: lệnh rmmod bị từ chối (thoát với mã khác 0)
+PASS: sau rmmod bị từ chối: module vẫn còn trong /sys/module
+PASS: sau rmmod bị từ chối: ghi 1 byte qua fd đang mở trả về 1
+PASS: sau rmmod bị từ chối: đọc lại đúng byte vừa ghi
+PASS: đóng file: refcnt trở về giá trị ban đầu
+failures=0
+
+=== t12 ===
+running test: T12
+PASS: chuẩn bị: module đang nạp và có file ./sbpipe.ko
+PASS: dùng sbpipe0: ghi 1 byte rồi đọc lại đúng, sau đó đóng
+PASS: dùng sbpipe1: ghi 1 byte rồi đọc lại đúng, sau đó đóng
+PASS: đã đóng hết file: refcnt của module bằng 0
+PASS: đã đóng hết file: rmmod thành công (mã thoát 0)
+PASS: sau rmmod: /proc/devices không còn sbpipe
+PASS: sau rmmod: /sys/class/sbpipe không còn
+PASS: sau rmmod: /dev/sbpipe0 không còn
+PASS: sau rmmod: /dev/sbpipe1 không còn
+PASS: sau rmmod: /sys/module/sbpipe không còn
+PASS: vòng lặp 20 lần: insmod lần nào cũng thành công
+PASS: vòng lặp 20 lần: sau insmod đủ /proc/devices, /sys/class, /dev
+PASS: vòng lặp 20 lần: sau insmod cả hai thiết bị ghi và đọc đúng
+PASS: vòng lặp 20 lần: rmmod lần nào cũng thành công
+PASS: vòng lặp 20 lần: sau rmmod không còn dấu vết nào
+PASS: kết thúc: module đã được nạp lại cho các test sau
+failures=0
+
+=== t13 ===
+running test: T13
+PASS: chuẩn bị: module đang nạp và có file ./sbpipe.ko
+PASS: A: /proc/devices có số major của sbpipe
+PASS: A: /dev/sbpipe0 là file ký tự, đúng major, minor 0
+PASS: A: /dev/sbpipe1 là file ký tự, đúng major, minor 1
+PASS: B1: ghi vào sbpipe0 thì sbpipe1 vẫn rỗng (read không khối trả EAGAIN)
+PASS: B2: sbpipe0 chỉ đọc ra dữ liệu AAAA của riêng nó
+PASS: B2: sbpipe1 chỉ đọc ra dữ liệu BB của riêng nó
+PASS: B3: lấp đầy sbpipe0 đúng sức chứa
+PASS: B3: sbpipe0 đầy nhưng sbpipe1 vẫn ghi được 64 byte
+PASS: B3: sbpipe0 vẫn đầy (ghi không khối trả EAGAIN)
+PASS: B3: sbpipe1 đọc lại đúng 64 byte vừa ghi
+PASS: B4: reader sbpipe0 đang ngủ khi thiết bị rỗng
+PASS: B4: ghi vào sbpipe1 không đánh thức reader đang ngủ trên sbpipe0
+PASS: B4: ghi vào sbpipe0 thì reader sbpipe0 tỉnh dậy
+PASS: B4: reader sbpipe0 nhận đúng dữ liệu yz của sbpipe0
+PASS: C: rmmod thành công khi không còn file mở
+PASS: C: sau rmmod hai node /dev tự biến mất, không cần rm
+PASS: C: insmod lại thành công
+PASS: C: sau insmod hai node /dev tự xuất hiện, không cần mknod
+PASS: C: node mới đúng loại, major và minor sau khi nạp lại
+failures=0
+
+=== t14 ===
+running test: T14
+PASS: sbpipe0: lseek SEEK_SET offset 0 trả ESPIPE
+PASS: sbpipe0: lseek SEEK_CUR offset 0 trả ESPIPE
+PASS: sbpipe0: lseek SEEK_END offset 0 trả ESPIPE
+PASS: sbpipe0: lseek SEEK_SET offset 100 trả ESPIPE
+PASS: sbpipe0: pread trả ESPIPE
+PASS: sbpipe0: pwrite trả ESPIPE
+PASS: sbpipe1: lseek SEEK_SET offset 0 trả ESPIPE
+PASS: sbpipe1: lseek SEEK_CUR offset 0 trả ESPIPE
+PASS: sbpipe1: lseek SEEK_END offset 0 trả ESPIPE
+PASS: sbpipe1: lseek SEEK_SET offset 100 trả ESPIPE
+PASS: sbpipe1: pread trả ESPIPE
+PASS: sbpipe1: pwrite trả ESPIPE
+PASS: sbpipe0: dữ liệu abc vẫn nguyên
+PASS: sbpipe1: dữ liệu abc vẫn nguyên
+failures=0
+
+=== t15 ===
+running test: T15
+PASS: chuẩn bị: module đang nạp và có file ./sbpipe.ko
+PASS: mặc định: tham số capacity đọc ra 4096
+PASS: mặc định: sbpipe0 chứa đúng 4096 byte
+PASS: mặc định: sbpipe1 chứa đúng 4096 byte
+PASS: mặc định: sbpipe0 đúng dữ liệu qua nhiều vòng wrap
+PASS: mặc định: sbpipe1 đúng dữ liệu qua nhiều vòng wrap
+PASS: capacity=128: insmod thành công
+PASS: capacity=128: tham số đọc ra 128
+PASS: capacity=128: sbpipe0 chứa đúng 128 byte
+PASS: capacity=128: sbpipe1 chứa đúng 128 byte
+PASS: capacity=128: đúng dữ liệu qua nhiều vòng wrap
+PASS: capacity=64 (biên): insmod thành công
+PASS: capacity=64: tham số đọc ra 64
+PASS: capacity=64: sbpipe0 chứa đúng 64 byte
+PASS: capacity=64: đúng dữ liệu qua nhiều vòng wrap
+insmod: ERROR: could not insert module ./sbpipe.ko: Invalid parameters
+PASS: capacity=63: insmod bị từ chối (mã thoát khác 0)
+PASS: capacity=63: module không nằm lại trong kernel
+PASS: capacity=63: không để lại major, class, node
+insmod: ERROR: could not insert module ./sbpipe.ko: Invalid parameters
+PASS: capacity=0: insmod bị từ chối và module không còn
+PASS: kết thúc: module nạp lại với capacity mặc định 4096
+failures=0
+
+=== s1 ===
+running test: S1
+S1: 4 writer + 4 reader, chạy 60 s
+S1: đã chạy 10 s / 60 s
+S1: đã chạy 20 s / 60 s
+S1: đã chạy 30 s / 60 s
+S1: đã chạy 40 s / 60 s
+S1: đã chạy 50 s / 60 s
+S1: thực tế 60112 ms; ghi 4166970, đọc 4166970 bản ghi (69320 bản ghi/s)
+S1: writer 0 ghi 969510 bản ghi
+S1: writer 1 ghi 1097731 bản ghi
+S1: writer 2 ghi 1089548 bản ghi
+S1: writer 3 ghi 1010181 bản ghi
+S1: reader 0 đọc 1041960 bản ghi
+S1: reader 1 đọc 1045982 bản ghi
+S1: reader 2 đọc 1041389 bản ghi
+S1: reader 3 đọc 1037639 bản ghi
+S1: lỗi: sai định dạng/checksum=0, đọc hai lần=0, mất=0
+S1: lỗi: sai thứ tự=0, read lệch độ dài=0, write lỗi=0
+PASS: mọi writer kết thúc đúng hạn, không treo
+PASS: mọi reader kết thúc đúng hạn (nhận EOF), không treo
+PASS: mọi lần write 64 byte đều trả đúng 64 (nguyên khối)
+PASS: mọi lần read đều trả đúng 64 byte (không bản ghi bị cắt)
+PASS: không bản ghi nào sai định dạng hoặc sai checksum
+PASS: không bản ghi nào bị đọc hai lần
+PASS: không bản ghi nào bị mất (mọi cặp writer, seq đều được đọc)
+PASS: tổng số bản ghi đọc bằng tổng số bản ghi ghi
+PASS: mỗi reader thấy seq của từng writer tăng dần
+PASS: cả 4 writer đều ghi được dữ liệu và reader đọc được dữ liệu
+PASS: sau khi kết thúc: thiết bị rỗng và hết writer (read trả 0)
+failures=0
+
+=== s2 ===
+running test: S2
+S2: 4 writer + 4 reader trên sbpipe1, chạy 30 s
+S2: đã chạy 10 s / 30 s
+S2: đã chạy 20 s / 30 s
+S2: thực tế 30149 ms; ghi 257611014 byte, đọc 257611014 byte
+S2: writer 0 ghi 64159063 byte
+S2: writer 1 ghi 65734816 byte
+S2: writer 2 ghi 65286377 byte
+S2: writer 3 ghi 62430758 byte
+S2: reader 0 đọc 58782425 byte
+S2: reader 1 đọc 66219077 byte
+S2: reader 2 đọc 66893393 byte
+S2: reader 3 đọc 65716119 byte
+S2: số lần write bị ghi một phần: 51267
+S2: kích thước write nhỏ nhất 1, lớn nhất 300
+S2: lỗi write=0, lỗi read=0
+S2: số giá trị byte (trong 256) có histogram lệch: 0
+PASS: mọi writer kết thúc đúng hạn, không treo
+PASS: mọi reader kết thúc đúng hạn (nhận EOF), không treo
+PASS: mọi lần write trả số byte hợp lệ (1 tới số còn lại)
+PASS: mọi lần read trả số byte hợp lệ (không âm, không quá yêu cầu)
+PASS: tổng số byte đọc bằng tổng số byte ghi
+PASS: histogram 256 giá trị byte của dữ liệu đọc khớp dữ liệu ghi
+PASS: kích thước write phủ từ 1 đến 300 byte
+PASS: cả 4 writer đều ghi được dữ liệu
+PASS: sau khi kết thúc: thiết bị rỗng và hết writer (read trả 0)
+failures=0
+
+=== Gỡ module và kiểm tra dấu vết ===
+
+=== TỔNG KẾT ===
+t01      PASS
+t02      PASS
+t03      PASS
+t04      PASS
+t05      PASS
+t06      PASS
+t07      PASS
+t08      PASS
+t09      PASS
+t10      PASS
+t11      PASS
+t12      PASS
+t13      PASS
+t14      PASS
+t15      PASS
+s1       PASS
+s2       PASS
+rmmod    PASS
+proc     PASS
+sysfs    PASS
+dev      PASS
+dmesg    PASS
+dmesg gộp của từng test: /home/student/dmesg_final.txt
+KẾT QUẢ: ĐẠT TẤT CẢ
+exit=0

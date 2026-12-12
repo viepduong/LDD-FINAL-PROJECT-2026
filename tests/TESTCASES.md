@@ -57,3 +57,17 @@ Quy ước chung: mỗi test là một chương trình C trong `tests/`, chạy 
 | Tiêu chí không đạt | Bất kỳ `CHECK` nào FAIL (mã thoát 1), hoặc quá 10 s (`alarm`) |
 | Kiểm chứng test | Đã chạy trên driver cố ý hỏng: `sb_write` trả về `count` thay vì số byte đã lưu. Kết quả: FAIL ở kiểm tra giá trị trả về của `write` (trả 200 thay vì 10), mã thoát 1. Log: `logs/t04_mutant_write_ret_count.log`. Hoàn nguyên driver: 6 PASS, mã thoát 0 |
 | Ghi chú | `write` > 64 byte được phép ghi một phần. Luật nguyên khối cho `write` ≤ 64 byte được kiểm bởi T06. |
+
+## T05 — write ngủ khi buffer đầy, tỉnh khi reader giải phóng chỗ
+
+| Mục | Nội dung |
+|---|---|
+| Mã số | T05 (`tests/t05_write_blocks.c`) |
+| Yêu cầu kiểm tra | Bảng "Hành vi bắt buộc", dòng 5: `write()`, tình huống "buffer đầy" phải ngủ cho đến khi tiến trình đọc giải phóng chỗ |
+| Điều kiện ban đầu | Module `sbpipe.ko` đã nạp. `/dev/sbpipe0` rỗng (`drain(0)`). Fd đọc và fd ghi (blocking) cùng mở trên `/dev/sbpipe0`. Dung lượng `cap` lấy từ `get_cap()` |
+| Các bước | 1. Làm đầy buffer bằng mẫu `pat(0) .. pat(cap - 1)` (`fill_to(wfd, cap)`).<br>2. Một thread gọi `write(wfd, buf, 40)` với 40 byte nối tiếp mẫu (`pat(cap) .. pat(cap + 39)`); luồng chính chờ 300 ms, kiểm tra thread chưa trả về.<br>3. Luồng chính đọc 100 byte bằng fd đọc để giải phóng chỗ.<br>4. Chờ thread kết thúc tối đa 5 s, kiểm tra giá trị trả về.<br>5. Đọc phần còn lại của buffer, kiểm tra số byte và thứ tự |
+| Kết quả mong đợi | 1. Buffer đầy đúng `cap` byte.<br>2. Sau 300 ms thread vẫn đang ngủ trong `write`.<br>3. `read` trả về 100 byte, nội dung `pat(0) .. pat(99)` (cũ nhất đọc trước).<br>4. Thread tỉnh dậy trong 5 s, `write` trả về 40.<br>5. Phần còn lại dài `cap - 60` byte, nội dung liên tục `pat(100) .. pat(cap + 39)`: 40 byte của writer nằm đúng sau dữ liệu cũ |
+| Tiêu chí đạt | Cả 8 kiểm tra `CHECK` PASS, in `failures=0`, mã thoát 0 |
+| Tiêu chí không đạt | Bất kỳ `CHECK` nào FAIL (mã thoát 1), hoặc quá 10 s (`alarm`) |
+| Kiểm chứng test | Đã chạy trên driver cố ý hỏng: bỏ `wake_up_interruptible(&dev->wq)` trong `sb_read`. Kết quả: writer không được đánh thức nên FAIL ở kiểm tra "thread ghi tỉnh dậy trong vòng 5 s", mã thoát 1. Log: `logs/t05_mutant_no_wake_wq.log`. Hoàn nguyên driver: 8 PASS, mã thoát 0 |
+| Ghi chú | Số byte giải phóng (100) lớn hơn 40 để đủ chỗ cho khối ghi nguyên khối (`write` ≤ 64 byte). Trường hợp giải phóng chưa đủ chỗ cho khối đó được kiểm bởi T06. |

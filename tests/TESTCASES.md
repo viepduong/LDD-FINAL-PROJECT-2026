@@ -194,3 +194,16 @@ Quy ước chung: mỗi test là một chương trình C trong `tests/`, chạy 
 | Tiêu chí đạt | 14/14 CHECK PASS, `failures=0`, exit 0 |
 | Tiêu chí không đạt | Bất kỳ CHECK FAIL (exit 1) |
 | Mutant | Mutant 1: comment `stream_open()` trong `sb_open`: `pread`/`pwrite` thành công, 6 CHECK FAIL, `lseek` vẫn bị từ chối vì `sb_fops` không có `.llseek` (`logs/t14_mutant_no_stream_open.log`). Mutant 2: bỏ `stream_open()` và thêm `.llseek = default_llseek`: `lseek` thành công, cả 14 CHECK FAIL (`logs/t14_mutant_llseek.log`). Cần cả hai thay đổi vì còn `stream_open` thì kernel vẫn chặn `lseek`. |
+
+### T15 - Tham số capacity và vòng ring
+
+| Mục | Nội dung |
+|---|---|
+| Mã số | T15 (`tests/t15_capacity.c`) |
+| Yêu cầu | Đặc tả: tham số `capacity` (mặc định 4096); `capacity < 64` thì `insmod` thất bại; ring buffer hoạt động đúng qua điểm wrap |
+| Điều kiện ban đầu | Module sbpipe đã nạp với tham số mặc định, `./sbpipe.ko` có trong thư mục hiện tại, không còn file mở, chạy với quyền root |
+| Các bước | 1. Với module đang nạp mặc định: đọc `/sys/module/sbpipe/parameters/capacity`; đo dung lượng từng thiết bị bằng cách ghi từng byte tới khi `EAGAIN`; chạy kiểm wrap.<br>2. Gỡ và nạp lại với `capacity=128`; lặp bước 1 (sbpipe0, sbpipe1 cho phần đo; sbpipe0 cho phần wrap).<br>3. Gỡ và nạp lại với `capacity=64` (biên); đọc tham số, đo dung dượng sbpipe0 và chạy kiểm wrap.<br>4. Gỡ module; chạy `insmod ./sbpipe.ko capacity=63` rồi `capacity=0`; kiểm mã thoát, `/sys/module`, `/proc/devices`, `/sys/class`, `/dev`.<br>5. Nạp lại module với tham số mặc định. <br>Kiểm wrap: xen kẽ ghi khối 61 byte và đọc khối 47 byte (hai cỡ không chia hết dung lượng) tới khi đã ghi 5 lần dung lượng, rồi đọc nốt; mọi byte phải đúng mẫu và đúng thứ tự, tổng đọc bằng tổng ghi. |
+| Kết quả mong đợi | 1-3. Tham số đọc ra đúng giá trị; mỗi thiết bị chứa đúng `capacity` byte; kiểm wrap đạt.<br>4. Cả hai `insmod` bị từ chối (mã thoát khác 0), module không nằm lại, không còn major, class, node.<br>5. Module nạp lại với `capacity` 4096. |
+| Tiêu chí đạt | 20/20 CHECK PASS, `failures=0`, exit 0 |
+| Tiêu chí không đạt | Bất kỳ CHECK FAIL (exit 1) |
+| Mutant | Mutant 1: bỏ kiểm tra `capacity < MIN_CAPACITY` trong `sb_init`: `capacity=63` nạp được, 4 CHECK nhóm kiểm tham số FAIL (`logs/t15_mutant_no_capacity_check.log`). Mutant 2: `sb_read` quên offset `+ first` ở đoạn copy thứ hai: 4 CHECK wrap FAIL (`logs/t15_mutant_wrap_offset.log`). |

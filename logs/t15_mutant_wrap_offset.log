@@ -1,0 +1,30 @@
+# T15 mutant 2: sb_read, đoạn copy thứ hai: copy_to_user(buf + first, ...) -> copy_to_user(buf, ...)
+# Hậu quả: khi dữ liệu vắt qua điểm wrap, phần sau đè lên phần đầu của buffer người dùng.
+# Kết quả: test phải FAIL (4 CHECK wrap); các CHECK đo dung lượng và nhóm D vẫn PASS.
+running test: T15
+PASS: chuẩn bị: module đang nạp và có file ./sbpipe.ko
+PASS: mặc định: tham số capacity đọc ra 4096
+PASS: mặc định: sbpipe0 chứa đúng 4096 byte
+PASS: mặc định: sbpipe1 chứa đúng 4096 byte
+FAIL: mặc định: sbpipe0 đúng dữ liệu qua nhiều vòng wrap (tests/t15_capacity.c:)
+FAIL: mặc định: sbpipe1 đúng dữ liệu qua nhiều vòng wrap (tests/t15_capacity.c:)
+PASS: capacity=128: insmod thành công
+PASS: capacity=128: tham số đọc ra 128
+PASS: capacity=128: sbpipe0 chứa đúng 128 byte
+PASS: capacity=128: sbpipe1 chứa đúng 128 byte
+FAIL: capacity=128: đúng dữ liệu qua nhiều vòng wrap (tests/t15_capacity.c:164)
+PASS: capacity=64 (biên): insmod thành công
+PASS: capacity=64: tham số đọc ra 64
+PASS: capacity=64: sbpipe0 chứa đúng 64 byte
+FAIL: capacity=64: đúng dữ liệu qua nhiều vòng wrap (tests/t15_capacity.c:170)
+[ 1627.727887] sbpipe: capacity must be >= 64
+insmod: ERROR: could not insert module ./sbpipe.ko: Invalid parameters
+PASS: capacity=63: insmod bị từ chối (mã thoát khác 0)
+PASS: capacity=63: module không nằm lại trong kernel
+PASS: capacity=63: không để lại major, class, node
+[ 1627.887873] sbpipe: capacity must be >= 64
+insmod: ERROR: could not insert module ./sbpipe.ko: Invalid parameters
+PASS: capacity=0: insmod bị từ chối và module không còn
+PASS: kết thúc: module nạp lại với capacity mặc định 4096
+failures=4
+exit=1

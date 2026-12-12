@@ -1,0 +1,27 @@
+# T15 mutant 1: bỏ kiểm tra capacity < MIN_CAPACITY trong sb_init (bao bằng #if 0 ... #endif)
+# Hậu quả: insmod capacity=63 thành công, thiết bị chạy với buffer nhỏ hơn 64 byte.
+# Kết quả: test phải FAIL (4 CHECK ở nhóm D); các nhóm mặc định, 128, 64 vẫn PASS.
+running test: T15
+PASS: chuẩn bị: module đang nạp và có file ./sbpipe.ko
+PASS: mặc định: tham số capacity đọc ra 4096
+PASS: mặc định: sbpipe0 chứa đúng 4096 byte
+PASS: mặc định: sbpipe1 chứa đúng 4096 byte
+PASS: mặc định: sbpipe0 đúng dữ liệu qua nhiều vòng wrap
+PASS: mặc định: sbpipe1 đúng dữ liệu qua nhiều vòng wrap
+PASS: capacity=128: insmod thành công
+PASS: capacity=128: tham số đọc ra 128
+PASS: capacity=128: sbpipe0 chứa đúng 128 byte
+PASS: capacity=128: sbpipe1 chứa đúng 128 byte
+PASS: capacity=128: đúng dữ liệu qua nhiều vòng wrap
+PASS: capacity=64 (biên): insmod thành công
+PASS: capacity=64: tham số đọc ra 64
+PASS: capacity=64: sbpipe0 chứa đúng 64 byte
+PASS: capacity=64: đúng dữ liệu qua nhiều vòng wrap
+FAIL: capacity=63: insmod bị từ chối (mã thoát khác 0) (tests/t15_capacity.c:17)
+FAIL: capacity=63: module không nằm lại trong kernel (tests/t15_capacity.c:176)
+FAIL: capacity=63: không để lại major, class, node (tests/t15_capacity.c:177)
+insmod: ERROR: could not insert module ./sbpipe.ko: File exists
+FAIL: capacity=0: insmod bị từ chối và module không còn (tests/t15_capacity.c:1)
+PASS: kết thúc: module nạp lại với capacity mặc định 4096
+failures=4
+exit=1

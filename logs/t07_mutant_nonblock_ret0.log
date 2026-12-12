@@ -1,0 +1,14 @@
+running test: T07
+PASS: (a) rỗng, còn writer: read nonblocking trả -1/EAGAIN
+PASS: (a) read nonblocking không bị chặn
+PASS: chuẩn bị (b): buffer đã đầy đúng cap byte
+FAIL: (b) đầy: write 1 byte nonblocking trả -1/EAGAIN (tests/t07_nonblock.c:51)
+FAIL: (b) đầy: write 200 byte nonblocking trả -1/EAGAIN (tests/t07_nonblock.c:53)
+PASS: (b) write nonblocking khi đầy không bị chặn
+PASS: chuẩn bị (c): đọc ra 30 byte, trống còn 30 byte
+FAIL: (c) trống 30 byte: write 40 byte nonblocking trả -1/EAGAIN (tests/t07_nonblock.c:70)
+PASS: (c) không ghi nửa chừng: write đúng 30 byte trống thành công
+FAIL: (c) buffer đầy lại: write 1 byte nonblocking trả -1/EAGAIN (tests/t07_nonblock.c:74)
+PASS: (c) các write nonblocking không bị chặn
+failures=4
+1

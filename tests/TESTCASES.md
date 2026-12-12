@@ -220,3 +220,16 @@ Quy ước chung: mỗi test là một chương trình C trong `tests/`, chạy 
 | Tiêu chí đạt | 11/11 CHECK PASS, `failures=0`, exit 0; `dmesg` không có Oops, BUG, WARNING, lockdep, KASAN |
 | Tiêu chí không đạt | Bất kỳ CHECK FAIL (exit 1), thread treo quá hạn, hoặc `dmesg` có cảnh báo từ kernel |
 | Mutant | M1 bỏ khóa (`mutex_lock`, `mutex_unlock`, `mutex_lock_interruptible` thành no-op): 5 CHECK FAIL (sai checksum, đọc trùng, mất, tổng lệch, sai thứ tự), hơn 2 triệu bản ghi bị đọc trùng và mất sau 20 s (`logs/s1_mutant_m1_no_lock.log`). M2 `sb_read` ngủ khi giữ khóa: deadlock, 4 CHECK FAIL (writer và reader không kết thúc, không có dữ liệu), thoát sau 30 s nhờ hạn chờ chung (`logs/s1_mutant_m2_sleep_with_lock.log`). |
+
+### S2 - Stress với kích thước thay đổi 1-300 byte
+
+| Mục | Nội dung |
+|---|---|
+| Mã số | S2 (`tests/s2_stress_sizes.c`) |
+| Yêu cầu | Đề bài: kiểm thử tải với kích thước ghi và đọc thay đổi (1-300 byte, gồm cả khối <= 64 byte nguyên khối và khối > 64 byte có thể bị ghi một phần); tổng số byte ghi bằng tổng số byte đọc |
+| Điều kiện ban đầu | Module sbpipe đã nạp (capacity mặc định 4096), thiết bị `/dev/sbpipe1` rỗng, không còn file mở, chạy với quyền root. Biến môi trường `S2_SECONDS` (mặc định 30) chỉnh thời gian chạy. |
+| Các bước | 1. Mở trước cả 4 fd ghi, rồi 4 fd đọc trên `/dev/sbpipe1`.<br>2. Chạy 4 reader rồi 4 writer, mỗi bên một thread, trong `S2_SECONDS` giây.<br>3. Mỗi writer lặp: chọn kích thước ngẫu nhiên 1..300, sinh nội dung ngẫu nhiên, ghi cho đủ (nếu `write` trả ít hơn thì ghi tiếp phần còn lại), cộng tổng byte và histogram 256 giá trị byte.<br>4. Mỗi reader lặp đọc với kích thước ngẫu nhiên 1..300 cho tới khi nhận EOF, cộng tổng byte và histogram.<br>5. Hết giờ: đặt cờ dừng; writer đóng fd; reader đọc nốt rồi nhận EOF. Chờ mọi thread trong hạn chung 20 giây.<br>6. Đối chiếu tổng byte và histogram giữa phía ghi và phía đọc; kiểm thiết bị rỗng và hết writer. |
+| Kết quả mong đợi | 5. Mọi thread kết thúc đúng hạn (không treo).<br>3-4. Mọi `write` trả số byte hợp lệ (từ 1 tới số còn lại), mọi `read` trả không âm và không quá yêu cầu.<br>6. Tổng số byte đọc bằng tổng số byte ghi; histogram 256 giá trị byte khớp nhau; kích thước ghi phủ từ 1 đến 300 byte; cả 4 writer ghi được dữ liệu; sau khi kết thúc thiết bị rỗng và `read` trả 0. |
+| Tiêu chí đạt | 9/9 CHECK PASS, `failures=0`, exit 0; `dmesg` không có Oops, BUG, WARNING, lockdep, KASAN |
+| Tiêu chí không đạt | Bất kỳ CHECK FAIL (exit 1), thread treo quá hạn, hoặc `dmesg` có cảnh báo từ kernel |
+| Mutant | Mutant 1: `sb_write` trả `count` thay vì số byte đã lưu: tổng byte ghi lớn hơn tổng byte đọc, 2 CHECK FAIL (tổng và histogram) (`logs/s2_mutant_write_ret_count.log`). Mutant 2: `sb_write` quên offset `+ first` ở đoạn copy thứ hai: tổng byte bằng nhau nhưng nội dung sai, 1 CHECK FAIL (histogram) (`logs/s2_mutant_write_wrap_offset.log`). |

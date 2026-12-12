@@ -1,0 +1,30 @@
+# S2 mutant 2: sb_write, đoạn copy thứ hai: copy_from_user(dev->buf, buf + first, ...) -> copy_from_user(dev->buf, buf, ...)
+# Hậu quả: phần dữ liệu vắt qua điểm wrap bị chép sai nguồn; độ dài đúng nhưng nội dung sai.
+# Chạy 10 s (S2_SECONDS=10).
+# Kết quả: test phải FAIL (1 CHECK: histogram); tổng số byte ghi và đọc vẫn bằng nhau.
+running test: S2
+S2: 4 writer + 4 reader trên sbpipe1, chạy 10 s
+S2: thực tế 10052 ms; ghi 89839001 byte, đọc 89839001 byte
+S2: writer 0 ghi 22697691 byte
+S2: writer 1 ghi 22053730 byte
+S2: writer 2 ghi 21985128 byte
+S2: writer 3 ghi 23102452 byte
+S2: reader 0 đọc 22530279 byte
+S2: reader 1 đọc 22560847 byte
+S2: reader 2 đọc 22492993 byte
+S2: reader 3 đọc 22254882 byte
+S2: số lần write bị ghi một phần: 8923
+S2: kích thước write nhỏ nhất 1, lớn nhất 300
+S2: lỗi write=0, lỗi read=0
+S2: số giá trị byte (trong 256) có histogram lệch: 256
+PASS: mọi writer kết thúc đúng hạn, không treo
+PASS: mọi reader kết thúc đúng hạn (nhận EOF), không treo
+PASS: mọi lần write trả số byte hợp lệ (1 tới số còn lại)
+PASS: mọi lần read trả số byte hợp lệ (không âm, không quá yêu cầu)
+PASS: tổng số byte đọc bằng tổng số byte ghi
+FAIL: histogram 256 giá trị byte của dữ liệu đọc khớp dữ liệu ghi (tests/s2_str)
+PASS: kích thước write phủ từ 1 đến 300 byte
+PASS: cả 4 writer đều ghi được dữ liệu
+PASS: sau khi kết thúc: thiết bị rỗng và hết writer (read trả 0)
+failures=1
+exit=1

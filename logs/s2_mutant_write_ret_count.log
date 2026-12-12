@@ -1,0 +1,30 @@
+# S2 mutant 1: sb_write trả count thay vì số byte đã lưu (return count;)
+# Hậu quả: write > 64 byte bị ghi một phần nhưng vẫn báo ghi đủ, writer tưởng đã ghi hết,
+# phần thừa bị mất. Chạy 10 s (S2_SECONDS=10).
+# Kết quả: test phải FAIL (2 CHECK: tổng byte và histogram).
+running test: S2
+S2: 4 writer + 4 reader trên sbpipe1, chạy 10 s
+S2: thực tế 10051 ms; ghi 92745757 byte, đọc 91490883 byte
+S2: writer 0 ghi 23051226 byte
+S2: writer 1 ghi 23232539 byte
+S2: writer 2 ghi 23462178 byte
+S2: writer 3 ghi 22999814 byte
+S2: reader 0 đọc 23291524 byte
+S2: reader 1 đọc 22863498 byte
+S2: reader 2 đọc 22795094 byte
+S2: reader 3 đọc 22540767 byte
+S2: số lần write bị ghi một phần: 0
+S2: kích thước write nhỏ nhất 1, lớn nhất 300
+S2: lỗi write=0, lỗi read=0
+S2: số giá trị byte (trong 256) có histogram lệch: 256
+PASS: mọi writer kết thúc đúng hạn, không treo
+PASS: mọi reader kết thúc đúng hạn (nhận EOF), không treo
+PASS: mọi lần write trả số byte hợp lệ (1 tới số còn lại)
+PASS: mọi lần read trả số byte hợp lệ (không âm, không quá yêu cầu)
+FAIL: tổng số byte đọc bằng tổng số byte ghi (tests/s2_stress_sizes.c:222)
+FAIL: histogram 256 giá trị byte của dữ liệu đọc khớp dữ liệu ghi (tests/s2_str)
+PASS: kích thước write phủ từ 1 đến 300 byte
+PASS: cả 4 writer đều ghi được dữ liệu
+PASS: sau khi kết thúc: thiết bị rỗng và hết writer (read trả 0)
+failures=2
+exit=1

@@ -1,0 +1,14 @@
+running test: T06
+PASS: chuẩn bị: ghi được cap - 10 byte, còn trống 10 byte
+FAIL: trống 10 byte: write 64 byte nonblocking trả -1/EAGAIN (tests/t06_write_atomic.c:54)
+PASS: trống 10 byte: sau 300 ms write 64 byte blocking vẫn đang ngủ
+PASS: reader đọc ra 53 byte, trống còn 63 byte
+PASS: 53 byte đọc ra là pat(0) .. pat(52) (cũ nhất đọc trước)
+FAIL: trống 63 byte: write 64 byte vẫn ngủ, không ghi nửa chừng (tests/t06_write_atomic.c:69)
+PASS: reader đọc thêm 1 byte là pat(53), trống đủ 64 byte
+PASS: trống đủ 64 byte: thread ghi tỉnh dậy trong vòng 5 s
+FAIL: write đã ngủ ghi đủ 64 byte một lần (tests/t06_write_atomic.c:83)
+FAIL: read lấy ra phần còn lại: đúng cap byte (tests/t06_write_atomic.c:87)
+FAIL: phần còn lại đúng thứ tự: khối 64 byte nằm trọn sau dữ liệu cũ (tests/t06_write_atomic.c:89)
+failures=5
+1

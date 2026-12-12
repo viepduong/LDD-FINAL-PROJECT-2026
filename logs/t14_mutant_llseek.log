@@ -1,0 +1,21 @@
+# T14 mutant 2: comment stream_open(inode, filp) VÀ thêm .llseek = default_llseek vào sb_fops
+# Hậu quả: thiết bị cho phép lseek, pread, pwrite như file thường.
+# Cần cả hai thay đổi: nếu còn stream_open thì kernel xóa quyền lseek của file nên vẫn ESPIPE.
+# Kết quả: test phải FAIL (cả 14 CHECK).
+running test: T14
+FAIL: sbpipe0: lseek SEEK_SET offset 0 trả ESPIPE (tests/t14_lseek_espipe.c:51)
+FAIL: sbpipe0: lseek SEEK_CUR offset 0 trả ESPIPE (tests/t14_lseek_espipe.c:52)
+FAIL: sbpipe0: lseek SEEK_END offset 0 trả ESPIPE (tests/t14_lseek_espipe.c:53)
+FAIL: sbpipe0: lseek SEEK_SET offset 100 trả ESPIPE (tests/t14_lseek_espipe.c:5)
+FAIL: sbpipe0: pread trả ESPIPE (tests/t14_lseek_espipe.c:55)
+FAIL: sbpipe0: pwrite trả ESPIPE (tests/t14_lseek_espipe.c:56)
+FAIL: sbpipe1: lseek SEEK_SET offset 0 trả ESPIPE (tests/t14_lseek_espipe.c:58)
+FAIL: sbpipe1: lseek SEEK_CUR offset 0 trả ESPIPE (tests/t14_lseek_espipe.c:59)
+FAIL: sbpipe1: lseek SEEK_END offset 0 trả ESPIPE (tests/t14_lseek_espipe.c:60)
+FAIL: sbpipe1: lseek SEEK_SET offset 100 trả ESPIPE (tests/t14_lseek_espipe.c:6)
+FAIL: sbpipe1: pread trả ESPIPE (tests/t14_lseek_espipe.c:62)
+FAIL: sbpipe1: pwrite trả ESPIPE (tests/t14_lseek_espipe.c:63)
+FAIL: sbpipe0: dữ liệu abc vẫn nguyên (tests/t14_lseek_espipe.c:69)
+FAIL: sbpipe1: dữ liệu abc vẫn nguyên (tests/t14_lseek_espipe.c:71)
+failures=14
+exit=1

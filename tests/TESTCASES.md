@@ -181,3 +181,16 @@ Quy ước chung: mỗi test là một chương trình C trong `tests/`, chạy 
 | Tiêu chí đạt | 20/20 CHECK PASS, `failures=0`, exit 0 |
 | Tiêu chí không đạt | Bất kỳ CHECK FAIL (exit 1) |
 | Mutant | `sb_open` luôn dùng `sb_devs[0]` thay cho `container_of()`: hai thiết bị dùng chung buffer và hàng đợi, 6 CHECK ở nhóm B FAIL, nhóm A và C vẫn PASS (`logs/t13_mutant_shared_dev.log`). |
+
+### T14 - lseek, pread, pwrite bị từ chối với ESPIPE
+
+| Mục | Nội dung |
+|---|---|
+| Mã số | T14 (`tests/t14_lseek_espipe.c`) |
+| Yêu cầu | Đặc tả: sbpipe là thiết bị luồng, `lseek` trả `-1`/`ESPIPE` trên cả hai thiết bị |
+| Điều kiện ban đầu | Module sbpipe đã nạp, không còn file mở, chạy với quyền root |
+| Các bước | 1. Mở `/dev/sbpipe0` và `/dev/sbpipe1` (O_RDWR, O_NONBLOCK), ghi "abc" vào mỗi thiết bị.<br>2. Trên mỗi thiết bị gọi `lseek(fd, 0, SEEK_SET)`, `lseek(fd, 0, SEEK_CUR)`, `lseek(fd, 0, SEEK_END)`, `lseek(fd, 100, SEEK_SET)`.<br>3. Gọi `pread(fd, &c, 1, 0)` và `pwrite(fd, "x", 1, 0)` trên mỗi thiết bị.<br>4. Đọc lại từng thiết bị. |
+| Kết quả mong đợi | 2. Cả 4 lệnh `lseek` trả `-1`, `errno == ESPIPE`.<br>3. `pread` và `pwrite` trả `-1`, `errno == ESPIPE`.<br>4. Mỗi thiết bị đọc ra đúng "abc" (các lệnh bị từ chối không đụng vào dữ liệu). |
+| Tiêu chí đạt | 14/14 CHECK PASS, `failures=0`, exit 0 |
+| Tiêu chí không đạt | Bất kỳ CHECK FAIL (exit 1) |
+| Mutant | Mutant 1: comment `stream_open()` trong `sb_open`: `pread`/`pwrite` thành công, 6 CHECK FAIL, `lseek` vẫn bị từ chối vì `sb_fops` không có `.llseek` (`logs/t14_mutant_no_stream_open.log`). Mutant 2: bỏ `stream_open()` và thêm `.llseek = default_llseek`: `lseek` thành công, cả 14 CHECK FAIL (`logs/t14_mutant_llseek.log`). Cần cả hai thay đổi vì còn `stream_open` thì kernel vẫn chặn `lseek`. |

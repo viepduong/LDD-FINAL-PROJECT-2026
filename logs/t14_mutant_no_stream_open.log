@@ -1,0 +1,21 @@
+# T14 mutant 1: comment stream_open(inode, filp) trong sb_open()
+# Hậu quả: thiết bị không còn là luồng, pread/pwrite thành công.
+# lseek vẫn bị từ chối vì sb_fops không có .llseek (kernel 5.15 mặc định no_llseek).
+# Kết quả: test phải FAIL (6 CHECK: pread, pwrite, dữ liệu nguyên).
+running test: T14
+PASS: sbpipe0: lseek SEEK_SET offset 0 trả ESPIPE
+PASS: sbpipe0: lseek SEEK_CUR offset 0 trả ESPIPE
+PASS: sbpipe0: lseek SEEK_END offset 0 trả ESPIPE
+PASS: sbpipe0: lseek SEEK_SET offset 100 trả ESPIPE
+FAIL: sbpipe0: pread trả ESPIPE (tests/t14_lseek_espipe.c:55)
+FAIL: sbpipe0: pwrite trả ESPIPE (tests/t14_lseek_espipe.c:56)
+PASS: sbpipe1: lseek SEEK_SET offset 0 trả ESPIPE
+PASS: sbpipe1: lseek SEEK_CUR offset 0 trả ESPIPE
+PASS: sbpipe1: lseek SEEK_END offset 0 trả ESPIPE
+PASS: sbpipe1: lseek SEEK_SET offset 100 trả ESPIPE
+FAIL: sbpipe1: pread trả ESPIPE (tests/t14_lseek_espipe.c:62)
+FAIL: sbpipe1: pwrite trả ESPIPE (tests/t14_lseek_espipe.c:63)
+FAIL: sbpipe0: dữ liệu abc vẫn nguyên (tests/t14_lseek_espipe.c:69)
+FAIL: sbpipe1: dữ liệu abc vẫn nguyên (tests/t14_lseek_espipe.c:71)
+failures=6
+exit=1

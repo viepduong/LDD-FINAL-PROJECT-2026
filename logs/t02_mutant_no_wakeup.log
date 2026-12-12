@@ -1,0 +1,6 @@
+running test: T02
+PASS: buffer rỗng, còn writer: sau 300 ms read vẫn đang ngủ
+PASS: write 3 byte: trả về 3
+FAIL: có dữ liệu: thread đọc tỉnh dậy trong vòng 5 s (t02_read_blocks.c:43)
+failures=1
+1

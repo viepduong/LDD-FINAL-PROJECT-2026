@@ -1,0 +1,9 @@
+running test: T01
+PASS: write 8 byte: trả về 8
+PASS: read(3): trả về đúng 3 byte
+PASS: read(3): 3 byte đầu là ABC (cũ nhất đọc trước)
+FAIL: read(100): trả về 5 byte còn lại, không chờ đủ 100 (tests/t01_read_data.c:31)
+FAIL: read(100): 5 byte còn lại là DEFGH, đúng thứ tự (tests/t01_read_data.c:32)
+FAIL: buffer rỗng, còn writer, O_NONBLOCK: read trả -1/EAGAIN (tests/t01_read_data.c:38)
+failures=3
+1

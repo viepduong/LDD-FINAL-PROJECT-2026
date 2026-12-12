@@ -29,3 +29,17 @@ Quy ước chung: mỗi test là một chương trình C trong `tests/`, chạy 
 | Tiêu chí không đạt | Bất kỳ `CHECK` nào FAIL (mã thoát 1), kể cả khi thread không tỉnh dậy trong 5 s, hoặc quá 10 s (`alarm`) |
 | Kiểm chứng test | Đã chạy trên driver cố ý hỏng M3: bỏ `wake_up_interruptible(&d->rq)` trong `sb_write`. Kết quả: thread không tỉnh dậy nên FAIL ở kiểm tra "tỉnh dậy trong vòng 5 s", mã thoát 1. Log: `logs/t02_mutant_no_wakeup.log`. Hoàn nguyên driver: 5 PASS, mã thoát 0 |
 | Ghi chú | Mở fd ghi trước khi tạo thread; nếu không `read` trả 0 (hết file) ngay, đó là hành vi của T03. |
+
+## T03 — read trả 0 khi buffer rỗng và không còn tiến trình ghi
+
+| Mục | Nội dung |
+|---|---|
+| Mã số | T03 (`tests/t03_read_eof.c`) |
+| Yêu cầu kiểm tra | Bảng "Hành vi bắt buộc", dòng 3: `read()`, tình huống "buffer rỗng, không còn tiến trình ghi nào mở" phải trả về 0 (hết file) |
+| Điều kiện ban đầu | Module `sbpipe.ko` đã nạp, `writers` bằng 0. Mỗi tình huống bắt đầu bằng `drain(0)` và tự mở, đóng fd của mình |
+| Các bước | (a) Chỉ mở fd đọc trên `/dev/sbpipe0`, không có writer nào; `read(rfd, buf, 16)`.<br>(b) Mở fd đọc và fd ghi; thread gọi `read` (blocking) và ngủ; chờ 300 ms; luồng chính đóng fd ghi (writer cuối); chờ thread kết thúc tối đa 5 s.<br>(c) Mở fd đọc và fd ghi; `write(wfd, "ABC", 3)`; đóng fd ghi; `read(rfd, buf, 16)`; `read(rfd, buf, 16)` lần nữa |
+| Kết quả mong đợi | (a) `read` trả về 0 ngay, không ngủ.<br>(b) Sau 300 ms thread vẫn đang ngủ; sau khi writer cuối đóng, thread tỉnh dậy trong 5 s và `read` trả về 0.<br>(c) Lần đọc đầu trả về 3 byte "ABC" (còn dữ liệu thì vẫn trả dù hết writer); lần đọc thứ hai trả về 0 |
+| Tiêu chí đạt | Cả 8 kiểm tra `CHECK` PASS, in `failures=0`, mã thoát 0 |
+| Tiêu chí không đạt | Bất kỳ `CHECK` nào FAIL (mã thoát 1), hoặc quá 10 s (`alarm`) |
+| Kiểm chứng test | Đã chạy trên driver cố ý hỏng M5: bỏ `writers--` (cùng điều kiện `FMODE_WRITE`) trong `sb_release`. Kết quả: reader không tỉnh dậy nên FAIL ở kiểm tra "tỉnh dậy trong vòng 5 s" của (b), mã thoát 1. Log: `logs/t03_mutant_no_writers_dec.log`. Hoàn nguyên driver: 8 PASS, mã thoát 0 |
+| Ghi chú | Cần nạp lại module trước khi chạy mutant để `writers` bắt đầu từ 0. Tình huống (c) kiểm tra điểm thiết kế #4: hết writer mà còn dữ liệu thì `read` vẫn trả dữ liệu. |

@@ -168,3 +168,16 @@ Quy ước chung: mỗi test là một chương trình C trong `tests/`, chạy 
 | Tiêu chí đạt | 16/16 CHECK PASS, `failures=0`, exit 0 |
 | Tiêu chí không đạt | Bất kỳ CHECK FAIL (exit 1) |
 | Mutant | Comment `unregister_chrdev_region()` trong `sb_exit()` làm `/proc/devices` còn dòng `sbpipe` sau rmmod, 2 CHECK FAIL (`logs/t12_mutant_no_unregister.log`). Mutant làm rò số major trong kernel nên phải khởi động lại guest sau khi chạy. |
+
+### T13 - Hai thiết bị độc lập, node /dev tự tạo và tự mất
+
+| Mục | Nội dung |
+|---|---|
+| Mã số | T13 (`tests/t13_two_devices.c`) |
+| Yêu cầu | Đặc tả: hai thiết bị `/dev/sbpipe0` và `/dev/sbpipe1`, mỗi thiết bị có buffer, khóa và hàng đợi riêng; node do kernel tạo (không mknod tay) |
+| Điều kiện ban đầu | Module sbpipe đã nạp, `./sbpipe.ko` có trong thư mục hiện tại, không còn file mở, chạy với quyền root |
+| Các bước | A. Đọc số major trong `/proc/devices`; `stat` hai node.<br>B1. Ghi "AAAA" vào sbpipe0; đọc không khối từ sbpipe1.<br>B2. Ghi "BB" vào sbpipe1; đọc lại từng thiết bị.<br>B3. Lấp đầy sbpipe0; ghi 64 byte mẫu vào sbpipe1; ghi 1 byte vào sbpipe0; đọc lại sbpipe1.<br>B4. Một thread đọc blocking trên sbpipe0 (rỗng); ghi "x" vào sbpipe1; ghi "yz" vào sbpipe0.<br>C. `rmmod sbpipe`, kiểm hai node; `insmod ./sbpipe.ko`, kiểm hai node và major, minor. |
+| Kết quả mong đợi | A. Hai node là file ký tự, major khớp `/proc/devices`, minor 0 và 1.<br>B1. sbpipe1 vẫn rỗng (EAGAIN).<br>B2. sbpipe0 đọc ra đúng "AAAA", sbpipe1 đọc ra đúng "BB".<br>B3. sbpipe0 đầy (ghi trả EAGAIN) nhưng sbpipe1 ghi và đọc lại đúng 64 byte.<br>B4. Ghi vào sbpipe1 không đánh thức reader của sbpipe0; ghi vào sbpipe0 thì reader tỉnh và nhận đúng "yz".<br>C. Sau rmmod hai node biến mất; sau insmod hai node xuất hiện lại, đúng loại, major và minor. |
+| Tiêu chí đạt | 20/20 CHECK PASS, `failures=0`, exit 0 |
+| Tiêu chí không đạt | Bất kỳ CHECK FAIL (exit 1) |
+| Mutant | `sb_open` luôn dùng `sb_devs[0]` thay cho `container_of()`: hai thiết bị dùng chung buffer và hàng đợi, 6 CHECK ở nhóm B FAIL, nhóm A và C vẫn PASS (`logs/t13_mutant_shared_dev.log`). |

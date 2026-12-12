@@ -1,0 +1,26 @@
+# T13 mutant: sb_open luôn dùng thiết bị 0 (dev = &sb_devs[0]) thay cho container_of()
+# Hậu quả: /dev/sbpipe1 chỉ là tên khác của thiết bị 0, hai thiết bị dùng chung buffer và hàng đợi.
+# Kết quả: test phải FAIL (nhóm B: 6 CHECK; nhóm A và C vẫn PASS).
+running test: T13
+PASS: chuẩn bị: module đang nạp và có file ./sbpipe.ko
+PASS: A: /proc/devices có số major của sbpipe
+PASS: A: /dev/sbpipe0 là file ký tự, đúng major, minor 0
+PASS: A: /dev/sbpipe1 là file ký tự, đúng major, minor 1
+FAIL: B1: ghi vào sbpipe0 thì sbpipe1 vẫn rỗng (read không khối trả EAGAIN) (te)
+FAIL: B2: sbpipe0 chỉ đọc ra dữ liệu AAAA của riêng nó (tests/t13_two_devices.c)
+FAIL: B2: sbpipe1 chỉ đọc ra dữ liệu BB của riêng nó (tests/t13_two_devices.c:1)
+PASS: B3: lấp đầy sbpipe0 đúng sức chứa
+FAIL: B3: sbpipe0 đầy nhưng sbpipe1 vẫn ghi được 64 byte (tests/t13_two_devices)
+PASS: B3: sbpipe0 vẫn đầy (ghi không khối trả EAGAIN)
+PASS: B3: sbpipe1 đọc lại đúng 64 byte vừa ghi
+PASS: B4: reader sbpipe0 đang ngủ khi thiết bị rỗng
+FAIL: B4: ghi vào sbpipe1 không đánh thức reader đang ngủ trên sbpipe0 (tests/t)
+PASS: B4: ghi vào sbpipe0 thì reader sbpipe0 tỉnh dậy
+FAIL: B4: reader sbpipe0 nhận đúng dữ liệu yz của sbpipe0 (tests/t13_two_device)
+PASS: C: rmmod thành công khi không còn file mở
+PASS: C: sau rmmod hai node /dev tự biến mất, không cần rm
+PASS: C: insmod lại thành công
+PASS: C: sau insmod hai node /dev tự xuất hiện, không cần mknod
+PASS: C: node mới đúng loại, major và minor sau khi nạp lại
+failures=6
+exit=1

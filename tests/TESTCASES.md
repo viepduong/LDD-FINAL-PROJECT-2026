@@ -43,3 +43,17 @@ Quy ước chung: mỗi test là một chương trình C trong `tests/`, chạy 
 | Tiêu chí không đạt | Bất kỳ `CHECK` nào FAIL (mã thoát 1), hoặc quá 10 s (`alarm`) |
 | Kiểm chứng test | Đã chạy trên driver cố ý hỏng M5: bỏ `writers--` (cùng điều kiện `FMODE_WRITE`) trong `sb_release`. Kết quả: reader không tỉnh dậy nên FAIL ở kiểm tra "tỉnh dậy trong vòng 5 s" của (b), mã thoát 1. Log: `logs/t03_mutant_no_writers_dec.log`. Hoàn nguyên driver: 8 PASS, mã thoát 0 |
 | Ghi chú | Cần nạp lại module trước khi chạy mutant để `writers` bắt đầu từ 0. Tình huống (c) kiểm tra điểm thiết kế #4: hết writer mà còn dữ liệu thì `read` vẫn trả dữ liệu. |
+
+## T04 — write lưu nhiều byte nhất có thể và trả về số byte đã lưu
+
+| Mục | Nội dung |
+|---|---|
+| Mã số | T04 (`tests/t04_write_partial.c`) |
+| Yêu cầu kiểm tra | Bảng "Hành vi bắt buộc", dòng 4: `write()`, tình huống "còn chỗ trống" phải lưu nhiều byte nhất có thể và trả về số byte đã lưu |
+| Điều kiện ban đầu | Module `sbpipe.ko` đã nạp. `/dev/sbpipe0` rỗng (`drain(0)`). Fd đọc và fd ghi cùng mở trên `/dev/sbpipe0`. Dung lượng `cap` lấy từ `get_cap()` (không dùng số cố định) |
+| Các bước | 1. Làm đầy buffer, chỉ chừa 10 byte trống (`fill_to(wfd, cap - 10)`).<br>2. Chuẩn bị 200 byte nối tiếp mẫu `pat(cap - 10 + i)`.<br>3. Ghi 200 byte bằng fd blocking: `write(wfd, big, 200)`; đo thời gian thực hiện.<br>4. Đặt `O_NONBLOCK` cho fd ghi, ghi thêm 1 byte.<br>5. Đọc ra toàn bộ buffer bằng fd đọc, kiểm tra nội dung |
+| Kết quả mong đợi | 1. Ghi được đúng `cap - 10` byte.<br>2. `write` trả về 10 (số chỗ trống còn lại, không phải 200).<br>3. `write` trả về ngay, thời gian dưới 300 ms.<br>4. Trả về -1 với `errno == EAGAIN` (buffer đã đầy đúng bằng `cap`).<br>5. `read` trả về `cap` byte; nội dung là mẫu liên tục `pat(0)` đến `pat(cap - 1)`, tức 10 byte được lưu thêm là 10 byte đầu của dữ liệu ghi |
+| Tiêu chí đạt | Cả 6 kiểm tra `CHECK` PASS, in `failures=0`, mã thoát 0 |
+| Tiêu chí không đạt | Bất kỳ `CHECK` nào FAIL (mã thoát 1), hoặc quá 10 s (`alarm`) |
+| Kiểm chứng test | Đã chạy trên driver cố ý hỏng: `sb_write` trả về `count` thay vì số byte đã lưu. Kết quả: FAIL ở kiểm tra giá trị trả về của `write` (trả 200 thay vì 10), mã thoát 1. Log: `logs/t04_mutant_write_ret_count.log`. Hoàn nguyên driver: 6 PASS, mã thoát 0 |
+| Ghi chú | `write` > 64 byte được phép ghi một phần. Luật nguyên khối cho `write` ≤ 64 byte được kiểm bởi T06. |

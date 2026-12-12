@@ -1,0 +1,9 @@
+running test: T04
+PASS: chuẩn bị: ghi được cap - 10 byte, còn trống 10 byte
+FAIL: write 200 byte khi chỉ còn 10 byte trống: trả về 10 (t04_write_partial.c:37)
+PASS: write một phần không bị chặn (dưới 300 ms)
+PASS: buffer đã đầy: write nonblocking trả -1/EAGAIN
+PASS: read lấy ra đúng cap byte (buffer đã đầy)
+PASS: nội dung là mẫu liên tục: 10 byte lưu thêm là 10 byte đầu của dữ liệu ghi
+failures=1
+1

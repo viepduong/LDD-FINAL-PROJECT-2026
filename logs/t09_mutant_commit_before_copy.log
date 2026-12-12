@@ -1,0 +1,15 @@
+running test: T09
+PASS: chuẩn bị (a): ghi sẵn 8 byte ABCDEFGH
+PASS: (a) read vào con trỏ sai (void *)1 trả -1/EFAULT
+FAIL: (a) sau EFAULT: buffer vẫn nguyên 8 byte ABCDEFGH, không mất byte (tests/t09_efault.c:78)
+PASS: chuẩn bị (b): ghi sẵn 8 byte ABCDEFGH
+PASS: (b) read vào buffer vắt qua trang đã munmap trả -1/EFAULT
+FAIL: (b) sau EFAULT: buffer vẫn nguyên 8 byte ABCDEFGH, không mất byte (tests/t09_efault.c:90)
+PASS: chuẩn bị (c): ghi sẵn 8 byte ABCDEFGH
+PASS: (c) write từ con trỏ sai (void *)1 trả -1/EFAULT
+FAIL: (c) sau EFAULT: buffer vẫn nguyên 8 byte ABCDEFGH, không thừa byte (tests/t09_efault.c:102)
+PASS: chuẩn bị (d): ghi sẵn 8 byte ABCDEFGH
+PASS: (d) write từ buffer vắt qua trang đã munmap trả -1/EFAULT
+FAIL: (d) sau EFAULT: buffer vẫn nguyên 8 byte ABCDEFGH, không thừa byte (tests/t09_efault.c:114)
+failures=4
+1

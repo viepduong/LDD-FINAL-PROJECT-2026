@@ -114,3 +114,17 @@ Quy ước chung: mỗi test là một chương trình C trong `tests/`, chạy 
 | Tiêu chí không đạt | Bất kỳ `CHECK` nào FAIL (mã thoát 1), hoặc quá 10 s (`alarm`) |
 | Kiểm chứng test | Đã chạy trên driver cố ý hỏng: `sb_read` trả `-EINTR` thay vì `-ERESTARTSYS`. Kết quả: 2 FAIL ở (b) (`read` không tự chạy lại sau signal và trả -1 thay vì 1); (a) và (c) vẫn PASS vì cả hai cách đều cho người dùng thấy `EINTR`. Mã thoát 1. Log: `logs/t08_mutant_eintr.log`. Hoàn nguyên driver: 17 PASS, mã thoát 0 |
 | Ghi chú | Tình huống (b) là bằng chứng phân biệt `-ERESTARTSYS` với `-EINTR`: chỉ `-ERESTARTSYS` mới được kernel chạy lại khi handler có `SA_RESTART`. Không dùng `signal()` vì glibc luôn bật `SA_RESTART`, khiến (a) và (c) không thấy `EINTR`. |
+
+## T09 — con trỏ user không hợp lệ: -EFAULT, buffer không đổi
+
+| Mục | Nội dung |
+|---|---|
+| Mã số | T09 (`tests/t09_efault.c`) |
+| Yêu cầu kiểm tra | Bảng "Hành vi bắt buộc", dòng 9: `read()` / `write()` với con trỏ user không hợp lệ trả về `-EFAULT`; buffer không thay đổi |
+| Điều kiện ban đầu | Module `sbpipe.ko` đã nạp. `/dev/sbpipe0` rỗng (`drain(0)`). Fd đọc mở `O_NONBLOCK`, fd ghi blocking, cùng trên `/dev/sbpipe0`. Chuẩn bị hai loại con trỏ sai: `(void *)1` (đặt trong biến `volatile` để gcc không cảnh báo), và `edge` cách ranh giới 4 byte trong vùng `mmap` hai trang đã `munmap` trang sau (4 byte đầu hợp lệ, phần còn lại không). Trước mỗi tình huống, ghi sẵn 8 byte "ABCDEFGH" |
+| Các bước | (a) `read(rfd, (void *)1, 8)`; rồi đọc ra toàn bộ buffer.<br>(b) `read(rfd, edge, 8)`; rồi đọc ra toàn bộ buffer.<br>(c) `write(wfd, (void *)1, 8)`; rồi đọc ra toàn bộ buffer.<br>(d) `write(wfd, edge, 8)`; rồi đọc ra toàn bộ buffer |
+| Kết quả mong đợi | Cả bốn lời gọi trả về -1 với `errno == EFAULT`. Sau mỗi lần, buffer chứa đúng 8 byte "ABCDEFGH" rồi rỗng: phía `read` không bị lấy mất byte nào, phía `write` không lưu thừa byte nào (kể cả khi copy đã làm dở 4 byte đầu rồi mới gặp lỗi) |
+| Tiêu chí đạt | Cả 12 kiểm tra `CHECK` PASS, in `failures=0`, mã thoát 0 |
+| Tiêu chí không đạt | Bất kỳ `CHECK` nào FAIL (mã thoát 1), hoặc quá 10 s (`alarm`) |
+| Kiểm chứng test | Đã chạy trên driver cố ý hỏng M4: cập nhật `head`/`count` (trong `sb_read`) và `count` (trong `sb_write`) trước khi gọi `copy_to_user`/`copy_from_user`. Kết quả: 4 FAIL, đều là kiểm tra "buffer vẫn nguyên" của (a), (b), (c), (d); các kiểm tra `EFAULT` vẫn PASS vì giá trị trả về đúng, chỉ trạng thái buffer sai. Mã thoát 1. Log: `logs/t09_mutant_commit_before_copy.log`. Hoàn nguyên driver: 12 PASS, mã thoát 0 |
+| Ghi chú | Fd đọc mở `O_NONBLOCK` để driver lỗi cho FAIL thay vì treo ở `read` blocking. Hai loại con trỏ sai kiểm hai tình huống khác nhau: lỗi ngay từ đầu (`(void *)1`) và lỗi giữa chừng khi copy (`edge`). |

@@ -85,3 +85,18 @@ Quy ước chung: mỗi test là một chương trình C trong `tests/`, chạy 
 | Tiêu chí không đạt | Bất kỳ `CHECK` nào FAIL (mã thoát 1), hoặc quá 10 s (`alarm`) |
 | Kiểm chứng test | Đã chạy trên driver cố ý hỏng: `write` ≤ 64 byte cũng bị ghi một phần (số byte cần chỗ trống luôn bằng 1). Kết quả: 5 FAIL (`EAGAIN` ở bước 2, thread vẫn ngủ ở bước 4, giá trị trả về `write`, số byte và thứ tự ở bước 6), mã thoát 1. Log: `logs/t06_mutant_partial_write.log`. Hoàn nguyên driver: 11 PASS, mã thoát 0 |
 | Ghi chú | Kiểm tra "trống 63 byte vẫn ngủ" chứng minh writer kiểm tra lại điều kiện sau khi được đánh thức (vòng `while`). Tính nguyên khối khi nhiều writer chạy đồng thời được kiểm bởi stress test S1. |
+
+
+## T07 — O_NONBLOCK: lẽ ra phải ngủ thì trả -EAGAIN
+
+| Mục | Nội dung |
+|---|---|
+| Mã số | T07 (`tests/t07_nonblock.c`) |
+| Yêu cầu kiểm tra | Bảng "Hành vi bắt buộc", dòng 7: `read()` / `write()` mở với `O_NONBLOCK` mà lẽ ra phải ngủ thì trả về `-EAGAIN` |
+| Điều kiện ban đầu | Module `sbpipe.ko` đã nạp. `/dev/sbpipe0` rỗng (`drain(0)`). Fd đọc và fd ghi cùng mở trên `/dev/sbpipe0` với `O_NONBLOCK`; fd ghi giữ mở suốt test nên còn writer. Dung lượng `cap` lấy từ `get_cap()` |
+| Các bước | (a) `read(rfd, buf, 16)` khi buffer rỗng.<br>(b) Làm đầy buffer (`fill_to(wfd, cap)`); `write(wfd, src, 1)`; `write(wfd, src, 200)`.<br>(c) Đọc ra 30 byte (trống còn 30); `write(wfd, src, 40)`; `write(wfd, src, 30)`; `write(wfd, src, 1)`. Đo thời gian của các lời gọi ở mỗi tình huống |
+| Kết quả mong đợi | (a) Trả về -1 với `errno == EAGAIN` (rỗng nhưng còn writer, không trả 0).<br>(b) Cả hai `write` trả về -1 với `errno == EAGAIN` (khối ≤ 64 byte và khối > 64 byte khi buffer đầy).<br>(c) `write` 40 byte trả về -1/`EAGAIN` (khối ≤ 64 byte, thiếu chỗ nên không ghi nửa chừng); `write` đúng 30 byte trả về 30; `write` 1 byte tiếp theo trả về -1/`EAGAIN` (buffer đầy lại).<br>Mọi lời gọi trả về dưới 300 ms, không bị chặn |
+| Tiêu chí đạt | Cả 11 kiểm tra `CHECK` PASS, in `failures=0`, mã thoát 0 |
+| Tiêu chí không đạt | Bất kỳ `CHECK` nào FAIL (mã thoát 1), hoặc quá 10 s (`alarm`, xảy ra khi driver bỏ qua `O_NONBLOCK` và ngủ) |
+| Kiểm chứng test | Đã chạy trên driver cố ý hỏng: nhánh nonblocking của `sb_write` trả 0 thay vì `-EAGAIN`. Kết quả: 4 FAIL (write 1 byte và 200 byte khi đầy ở (b), write 40 byte và write 1 byte ở (c)), các kiểm tra `read` và kiểm tra thời gian vẫn PASS, mã thoát 1. Log: `logs/t07_mutant_nonblock_ret0.log`. Hoàn nguyên driver: 11 PASS, mã thoát 0 |
+| Ghi chú | Ở (a) phải còn writer; nếu không `read` trả 0 (hết file), đó là hành vi của T03. Việc `write` đúng 30 byte thành công ở (c) chứng minh lần `write` 40 byte bị từ chối không lưu byte nào. |

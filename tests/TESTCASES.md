@@ -100,3 +100,17 @@ Quy ước chung: mỗi test là một chương trình C trong `tests/`, chạy 
 | Tiêu chí không đạt | Bất kỳ `CHECK` nào FAIL (mã thoát 1), hoặc quá 10 s (`alarm`, xảy ra khi driver bỏ qua `O_NONBLOCK` và ngủ) |
 | Kiểm chứng test | Đã chạy trên driver cố ý hỏng: nhánh nonblocking của `sb_write` trả 0 thay vì `-EAGAIN`. Kết quả: 4 FAIL (write 1 byte và 200 byte khi đầy ở (b), write 40 byte và write 1 byte ở (c)), các kiểm tra `read` và kiểm tra thời gian vẫn PASS, mã thoát 1. Log: `logs/t07_mutant_nonblock_ret0.log`. Hoàn nguyên driver: 11 PASS, mã thoát 0 |
 | Ghi chú | Ở (a) phải còn writer; nếu không `read` trả 0 (hết file), đó là hành vi của T03. Việc `write` đúng 30 byte thành công ở (c) chứng minh lần `write` 40 byte bị từ chối không lưu byte nào. |
+
+## T08 — signal khi đang ngủ: read/write trả -ERESTARTSYS
+
+| Mục | Nội dung |
+|---|---|
+| Mã số | T08 (`tests/t08_signal.c`) |
+| Yêu cầu kiểm tra | Bảng "Hành vi bắt buộc", dòng 8: `read()` / `write()` đang ngủ thì nhận tín hiệu (signal) trả về `-ERESTARTSYS` |
+| Điều kiện ban đầu | Module `sbpipe.ko` đã nạp. `/dev/sbpipe0` rỗng (`drain(0)`). Fd đọc và fd ghi (blocking) cùng mở trên `/dev/sbpipe0`; fd ghi giữ mở suốt test. Handler `SIGUSR1` đăng ký bằng `sigaction` (không dùng `signal()`); signal gửi bằng `pthread_kill` tới đúng thread đang ngủ. Dung lượng `cap` lấy từ `get_cap()` |
+| Các bước | (a) Handler không có `SA_RESTART`. Thread gọi `read(rfd, buf, 16)` trên buffer rỗng; chờ 300 ms, kiểm tra đang ngủ; gửi `SIGUSR1`; chờ thread kết thúc tối đa 5 s.<br>(b) Handler có `SA_RESTART`. Thread gọi `read` trên buffer rỗng; chờ 300 ms; gửi `SIGUSR1`; chờ 300 ms, kiểm tra handler đã chạy và thread vẫn ngủ; ghi 1 byte bằng `wfd`; chờ thread kết thúc tối đa 5 s.<br>(c) Handler không có `SA_RESTART`. Làm đầy buffer (`fill_to(wfd, cap)`); thread gọi `write(wfd, buf, 40)`; chờ 300 ms, kiểm tra đang ngủ; gửi `SIGUSR1`; chờ thread kết thúc tối đa 5 s |
+| Kết quả mong đợi | (a) Thread đọc thoát khỏi `read`, trả về -1 với `errno == EINTR`, handler đã chạy (kernel trả `-ERESTARTSYS`, không có `SA_RESTART` nên người dùng thấy `EINTR`).<br>(b) Handler đã chạy nhưng `read` tự chạy lại và thread vẫn ngủ; sau khi ghi 1 byte, thread tỉnh dậy và `read` trả về 1.<br>(c) Thread ghi thoát khỏi `write`, trả về -1 với `errno == EINTR`, handler đã chạy |
+| Tiêu chí đạt | Cả 17 kiểm tra `CHECK` PASS, in `failures=0`, mã thoát 0 |
+| Tiêu chí không đạt | Bất kỳ `CHECK` nào FAIL (mã thoát 1), hoặc quá 10 s (`alarm`) |
+| Kiểm chứng test | Đã chạy trên driver cố ý hỏng: `sb_read` trả `-EINTR` thay vì `-ERESTARTSYS`. Kết quả: 2 FAIL ở (b) (`read` không tự chạy lại sau signal và trả -1 thay vì 1); (a) và (c) vẫn PASS vì cả hai cách đều cho người dùng thấy `EINTR`. Mã thoát 1. Log: `logs/t08_mutant_eintr.log`. Hoàn nguyên driver: 17 PASS, mã thoát 0 |
+| Ghi chú | Tình huống (b) là bằng chứng phân biệt `-ERESTARTSYS` với `-EINTR`: chỉ `-ERESTARTSYS` mới được kernel chạy lại khi handler có `SA_RESTART`. Không dùng `signal()` vì glibc luôn bật `SA_RESTART`, khiến (a) và (c) không thấy `EINTR`. |

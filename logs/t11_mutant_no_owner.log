@@ -1,0 +1,11 @@
+# T11 mutant: bỏ CẢ HAI .owner = THIS_MODULE
+#   - struct file_operations: .owner
+#   - sb_devs[i].cdev.owner
+# Lưu ý: chỉ bỏ một trong hai thì mutant tương đương (7 PASS),
+# vì kernel giữ module qua cả fops->owner lẫn cdev->owner.
+# Kết quả: test phải FAIL.
+running test: T11
+PASS: chuẩn bị: đọc được /sys/module/sbpipe/refcnt
+FAIL: còn file đang mở: refcnt của module tăng (tests/t11_rmmod_busy.c:47)
+failures=1
+exit=1

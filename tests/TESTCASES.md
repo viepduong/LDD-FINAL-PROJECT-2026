@@ -142,3 +142,16 @@ Quy ước chung: mỗi test là một chương trình C trong `tests/`, chạy 
 | Tiêu chí không đạt | Bất kỳ `CHECK` nào FAIL (mã thoát 1), hoặc quá 10 s (`alarm`) |
 | Kiểm chứng test | Đã chạy trên driver cố ý hỏng: `sb_poll` thiếu `poll_wait` trên hàng đợi `wq`. Kết quả: P1 đến P5 PASS, P6 FAIL ở "poll tỉnh dậy trong vòng 5 s" (writer chờ `POLLOUT` không được `sb_read` đánh thức), test dừng sớm, `failures=1`, mã thoát 1. Log: `logs/t10_mutant_poll_no_wq.log`. Hoàn nguyên driver: 27 PASS, mã thoát 0 |
 | Ghi chú | `POLLHUP` chỉ báo khi `count == 0` và `writers == 0` (thiết kế điểm 5), nên khi còn dữ liệu mà hết writer chỉ báo `POLLIN`. Test này thay thế bản thử nghiệm ban đầu `test_poll.c`. |
+
+### T11 - rmmod bị từ chối khi còn file đang mở
+
+| Mục | Nội dung |
+|---|---|
+| Mã số | T11 (`tests/t11_rmmod_busy.c`) |
+| Yêu cầu | Hành vi bắt buộc dòng 11: rmmod bị từ chối khi còn file đang mở |
+| Điều kiện ban đầu | Module sbpipe đã nạp, không tiến trình nào đang mở `/dev/sbpipe0`, chạy với quyền root |
+| Các bước | 1. Đọc `/sys/module/sbpipe/refcnt` làm giá trị gốc.<br>2. Mở `/dev/sbpipe0` và giữ fd.<br>3. Đọc lại `refcnt`, phải lớn hơn giá trị gốc (nếu không thì dừng, không gọi rmmod).<br>4. Chạy `rmmod sbpipe`.<br>5. Kiểm tra `/sys/module/sbpipe` còn tồn tại.<br>6. Ghi 1 byte rồi đọc lại qua fd đang mở.<br>7. Đóng fd, đọc `refcnt`. |
+| Kết quả mong đợi | 3. `refcnt` tăng.<br>4. `rmmod` thoát với mã khác 0 ("Module sbpipe is in use").<br>5. Module vẫn còn.<br>6. Ghi trả về 1, đọc lại đúng byte.<br>7. `refcnt` trở về giá trị gốc. |
+| Tiêu chí đạt | 7/7 CHECK PASS, `failures=0`, exit 0 |
+| Tiêu chí không đạt | Bất kỳ CHECK FAIL (exit 1) |
+| Mutant | Bỏ cả hai `.owner = THIS_MODULE` (fops và cdev) làm `refcnt` không tăng, test FAIL (`logs/t11_mutant_no_owner.log`). Chỉ bỏ một chỗ thì test vẫn PASS vì kernel giữ module qua cả hai đường. |

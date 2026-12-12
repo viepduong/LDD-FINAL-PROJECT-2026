@@ -1,0 +1,8 @@
+running test: T05
+PASS: chuẩn bị: buffer đã đầy đúng cap byte
+PASS: buffer đầy: sau 300 ms write 40 byte vẫn đang ngủ
+PASS: reader đọc ra 100 byte, giải phóng chỗ trong buffer
+PASS: 100 byte đọc ra là pat(0) .. pat(99) (cũ nhất đọc trước)
+FAIL: có chỗ trống: thread ghi tỉnh dậy trong vòng 5 s (t05_write_blocks.c:60)
+failures=1
+1

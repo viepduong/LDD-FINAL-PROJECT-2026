@@ -1,0 +1,20 @@
+running test: T08
+PASS: (a) rỗng, còn writer: read đang ngủ
+PASS: (a) nhận signal: thread đọc thoát khỏi read trong vòng 5 s
+PASS: (a) read bị signal ngắt: trả về -1
+PASS: (a) errno là EINTR (kernel trả -ERESTARTSYS, không có SA_RESTART)
+PASS: (a) handler của signal đã chạy
+PASS: (b) rỗng, còn writer: read đang ngủ
+PASS: (b) handler của signal đã chạy
+FAIL: (b) có SA_RESTART: read tự chạy lại và vẫn đang ngủ (tests/t08_signal.c:99)
+PASS: (b) ghi 1 byte để đánh thức reader
+PASS: (b) có dữ liệu: thread đọc tỉnh dậy trong vòng 5 s
+FAIL: (b) read đã chạy lại và trả về 1 byte vừa ghi (tests/t08_signal.c:107)
+PASS: chuẩn bị (c): buffer đã đầy đúng cap byte
+PASS: (c) đầy: write 40 byte đang ngủ
+PASS: (c) nhận signal: thread ghi thoát khỏi write trong vòng 5 s
+PASS: (c) write bị signal ngắt: trả về -1
+PASS: (c) errno là EINTR (kernel trả -ERESTARTSYS, không có SA_RESTART)
+PASS: (c) handler của signal đã chạy
+failures=2
+1

@@ -1,0 +1,54 @@
+== s1 tid=655 state=S (sleeping)
+[<0>] hrtimer_nanosleep+0x1d6/0x4c0
+[<0>] common_nsleep+0x74/0xc0
+[<0>] __x64_sys_clock_nanosleep+0x282/0x3f0
+[<0>] do_syscall_64+0x35/0x80
+[<0>] entry_SYSCALL_64_after_hwframe+0x6c/0xd6
+== s1 tid=656 state=S (sleeping)
+[<0>] sb_read+0x2a6/0x5a0 [sbpipe]
+[<0>] vfs_read+0x124/0x4d0
+[<0>] ksys_read+0x175/0x1d0
+[<0>] do_syscall_64+0x35/0x80
+[<0>] entry_SYSCALL_64_after_hwframe+0x6c/0xd6
+== s1 tid=657 state=S (sleeping)
+[<0>] sb_read+0x10f/0x5a0 [sbpipe]
+[<0>] vfs_read+0x124/0x4d0
+[<0>] ksys_read+0x175/0x1d0
+[<0>] do_syscall_64+0x35/0x80
+[<0>] entry_SYSCALL_64_after_hwframe+0x6c/0xd6
+== s1 tid=658 state=S (sleeping)
+[<0>] sb_read+0x10f/0x5a0 [sbpipe]
+[<0>] vfs_read+0x124/0x4d0
+[<0>] ksys_read+0x175/0x1d0
+[<0>] do_syscall_64+0x35/0x80
+[<0>] entry_SYSCALL_64_after_hwframe+0x6c/0xd6
+== s1 tid=659 state=S (sleeping)
+[<0>] sb_read+0x10f/0x5a0 [sbpipe]
+[<0>] vfs_read+0x124/0x4d0
+[<0>] ksys_read+0x175/0x1d0
+[<0>] do_syscall_64+0x35/0x80
+[<0>] entry_SYSCALL_64_after_hwframe+0x6c/0xd6
+== s1 tid=660 state=S (sleeping)
+[<0>] sb_write+0x10a/0x482 [sbpipe]
+[<0>] vfs_write+0x1c7/0x900
+[<0>] ksys_write+0x175/0x1d0
+[<0>] do_syscall_64+0x35/0x80
+[<0>] entry_SYSCALL_64_after_hwframe+0x6c/0xd6
+== s1 tid=661 state=S (sleeping)
+[<0>] sb_write+0x10a/0x482 [sbpipe]
+[<0>] vfs_write+0x1c7/0x900
+[<0>] ksys_write+0x175/0x1d0
+[<0>] do_syscall_64+0x35/0x80
+[<0>] entry_SYSCALL_64_after_hwframe+0x6c/0xd6
+== s1 tid=662 state=S (sleeping)
+[<0>] sb_write+0x10a/0x482 [sbpipe]
+[<0>] vfs_write+0x1c7/0x900
+[<0>] ksys_write+0x175/0x1d0
+[<0>] do_syscall_64+0x35/0x80
+[<0>] entry_SYSCALL_64_after_hwframe+0x6c/0xd6
+== s1 tid=663 state=S (sleeping)
+[<0>] sb_write+0x10a/0x482 [sbpipe]
+[<0>] vfs_write+0x1c7/0x900
+[<0>] ksys_write+0x175/0x1d0
+[<0>] do_syscall_64+0x35/0x80
+[<0>] entry_SYSCALL_64_after_hwframe+0x6c/0xd6

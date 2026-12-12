@@ -1,0 +1,4 @@
+0x6d6 is in sb_read (driver/sbpipe.c:93).   [sb_read+0x2a6: wait_event_interruptible khi giữ dev->lock]
+0x53f is in sb_read (driver/sbpipe.c:79).   [sb_read+0x10f: mutex_lock_interruptible]
+0xada is in sb_write (driver/sbpipe.c:130). [sb_write+0x10a: mutex_lock_interruptible]
+(bản M2: số dòng lớn hơn bản xanh 1 dòng ở sb_write và sb_read sau dòng sửa)

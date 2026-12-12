@@ -155,3 +155,16 @@ Quy ước chung: mỗi test là một chương trình C trong `tests/`, chạy 
 | Tiêu chí đạt | 7/7 CHECK PASS, `failures=0`, exit 0 |
 | Tiêu chí không đạt | Bất kỳ CHECK FAIL (exit 1) |
 | Mutant | Bỏ cả hai `.owner = THIS_MODULE` (fops và cdev) làm `refcnt` không tăng, test FAIL (`logs/t11_mutant_no_owner.log`). Chỉ bỏ một chỗ thì test vẫn PASS vì kernel giữ module qua cả hai đường. |
+
+### T12 - rmmod sạch sau khi đóng hết file
+
+| Mục | Nội dung |
+|---|---|
+| Mã số | T12 (`tests/t12_rmmod_clean.c`) |
+| Yêu cầu | Hành vi bắt buộc dòng 11: rmmod sạch khi không còn file mở |
+| Điều kiện ban đầu | Module sbpipe đã nạp, `./sbpipe.ko` có trong thư mục hiện tại, chạy với quyền root |
+| Các bước | 1. Mở, ghi 1 byte, đọc lại, đóng lần lượt `/dev/sbpipe0` và `/dev/sbpipe1`.<br>2. Đọc `/sys/module/sbpipe/refcnt`.<br>3. Chạy `rmmod sbpipe`.<br>4. Kiểm `/proc/devices`, `/sys/class/sbpipe`, `/dev/sbpipe0`, `/dev/sbpipe1`, `/sys/module/sbpipe`.<br>5. Lặp 20 lần: `insmod ./sbpipe.ko`, kiểm đủ dấu vết, ghi và đọc lại trên cả hai thiết bị, `rmmod sbpipe`, kiểm không còn dấu vết.<br>6. Nạp lại module để các test sau chạy tiếp. |
+| Kết quả mong đợi | 1. Ghi và đọc lại đúng trên cả hai thiết bị.<br>2. `refcnt` bằng 0.<br>3. `rmmod` thoát với mã 0.<br>4. Cả năm chỗ đều không còn dấu vết.<br>5. 20/20 vòng: insmod và rmmod thành công, đủ dấu vết sau insmod, không còn dấu vết sau rmmod.<br>6. Module đã được nạp lại. |
+| Tiêu chí đạt | 16/16 CHECK PASS, `failures=0`, exit 0 |
+| Tiêu chí không đạt | Bất kỳ CHECK FAIL (exit 1) |
+| Mutant | Comment `unregister_chrdev_region()` trong `sb_exit()` làm `/proc/devices` còn dòng `sbpipe` sau rmmod, 2 CHECK FAIL (`logs/t12_mutant_no_unregister.log`). Mutant làm rò số major trong kernel nên phải khởi động lại guest sau khi chạy. |

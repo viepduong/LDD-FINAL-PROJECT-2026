@@ -1,0 +1,46 @@
+# T12 mutant: comment unregister_chrdev_region() trong sb_exit()
+# Hậu quả: mỗi lần rmmod để sót một dòng sbpipe trong /proc/devices.
+# Kết quả: test phải FAIL (2 CHECK liên quan tới /proc/devices).
+# Sau khi chạy mutant phải khởi động lại guest để xóa các major bị rò.
+running test: T12
+PASS: chuẩn bị: module đang nạp và có file ./sbpipe.ko
+PASS: dùng sbpipe0: ghi 1 byte rồi đọc lại đúng, sau đó đóng
+PASS: dùng sbpipe1: ghi 1 byte rồi đọc lại đúng, sau đó đóng
+PASS: đã đóng hết file: refcnt của module bằng 0
+PASS: đã đóng hết file: rmmod thành công (mã thoát 0)
+FAIL: sau rmmod: /proc/devices không còn sbpipe (tests/t12_rmmod_clean.c:118)
+PASS: sau rmmod: /sys/class/sbpipe không còn
+PASS: sau rmmod: /dev/sbpipe0 không còn
+PASS: sau rmmod: /dev/sbpipe1 không còn
+PASS: sau rmmod: /sys/module/sbpipe không còn
+PASS: vòng lặp 20 lần: insmod lần nào cũng thành công
+PASS: vòng lặp 20 lần: sau insmod đủ /proc/devices, /sys/class, /dev
+PASS: vòng lặp 20 lần: sau insmod cả hai thiết bị ghi và đọc đúng
+PASS: vòng lặp 20 lần: rmmod lần nào cũng thành công
+FAIL: vòng lặp 20 lần: sau rmmod không còn dấu vết nào (tests/t12_rmmod_clean.c:142)
+PASS: kết thúc: module đã được nạp lại cho các test sau
+failures=2
+exit=1
+# grep sbpipe /proc/devices sau khi chạy mutant:
+234 sbpipe
+235 sbpipe
+236 sbpipe
+237 sbpipe
+238 sbpipe
+239 sbpipe
+240 sbpipe
+241 sbpipe
+242 sbpipe
+243 sbpipe
+244 sbpipe
+245 sbpipe
+246 sbpipe
+247 sbpipe
+248 sbpipe
+505 sbpipe
+506 sbpipe
+507 sbpipe
+508 sbpipe
+509 sbpipe
+510 sbpipe
+511 sbpipe

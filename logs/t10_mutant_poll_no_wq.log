@@ -1,0 +1,21 @@
+running test: T10
+PASS: P1 rỗng, còn writer: không báo POLLIN, không báo POLLHUP
+PASS: P1 rỗng: báo POLLOUT (còn chỗ ghi)
+PASS: chuẩn bị P2: ghi 3 byte
+PASS: P2 có dữ liệu: báo POLLIN
+PASS: P2 còn chỗ trống: vẫn báo POLLOUT
+PASS: chuẩn bị P3: buffer đã đầy đúng cap byte
+PASS: P3 đầy: không báo POLLOUT
+PASS: P3 đầy: báo POLLIN
+PASS: chuẩn bị P4: đọc ra 1 byte, trống còn đúng 1 byte
+PASS: P4 còn 1 byte trống: báo POLLOUT
+PASS: P5 rỗng, còn writer: poll(POLLIN) đang chờ
+PASS: P5 ghi 1 byte để đánh thức poll
+PASS: P5 có dữ liệu: poll tỉnh dậy trong vòng 5 s
+PASS: P5 poll trả về 1 và báo POLLIN
+PASS: chuẩn bị P6: buffer đã đầy đúng cap byte
+PASS: P6 đầy: poll(POLLOUT) đang chờ
+PASS: P6 đọc ra 1 byte để giải phóng chỗ
+FAIL: P6 có chỗ trống: poll tỉnh dậy trong vòng 5 s (tests/t10_poll.c:131)
+failures=1
+1

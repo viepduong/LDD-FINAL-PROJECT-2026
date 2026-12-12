@@ -1,0 +1,30 @@
+running test: S1
+S1: 4 writer + 4 reader, chạy 60 s
+S1: đã chạy 10 s / 60 s
+S1: đã chạy 20 s / 60 s
+S1: đã chạy 30 s / 60 s
+S1: đã chạy 40 s / 60 s
+S1: đã chạy 50 s / 60 s
+S1: thực tế 80121 ms; ghi 0, đọc 0 bản ghi (0 bản ghi/s)
+S1: writer 0 ghi 0 bản ghi
+S1: writer 1 ghi 0 bản ghi
+S1: writer 2 ghi 0 bản ghi
+S1: writer 3 ghi 0 bản ghi
+S1: reader 0 đọc 0 bản ghi
+S1: reader 1 đọc 0 bản ghi
+S1: reader 2 đọc 0 bản ghi
+S1: reader 3 đọc 0 bản ghi
+S1: lỗi: sai định dạng/checksum=0, đọc hai lần=0, mất=0
+S1: lỗi: sai thứ tự=0, read lệch độ dài=0, write lỗi=0
+FAIL: mọi writer kết thúc đúng hạn, không treo (/home/qemu/chk/tests/s1_stress.c:243)
+FAIL: mọi reader kết thúc đúng hạn (nhận EOF), không treo (/home/qemu/chk/tests/s1_stress.c:244)
+PASS: mọi lần write 64 byte đều trả đúng 64 (nguyên khối)
+PASS: mọi lần read đều trả đúng 64 byte (không bản ghi bị cắt)
+PASS: không bản ghi nào sai định dạng hoặc sai checksum
+PASS: không bản ghi nào bị đọc hai lần
+PASS: không bản ghi nào bị mất (mọi cặp writer, seq đều được đọc)
+PASS: tổng số bản ghi đọc bằng tổng số bản ghi ghi
+PASS: mỗi reader thấy seq của từng writer tăng dần
+FAIL: cả 4 writer đều ghi được dữ liệu và reader đọc được dữ liệu (/home/qemu/chk/tests/s1_stress.c:252)
+FAIL: sau khi kết thúc: không kiểm được thiết bị vì còn thread treo (/home/qemu/chk/tests/s1_stress.c:260)
+failures=4

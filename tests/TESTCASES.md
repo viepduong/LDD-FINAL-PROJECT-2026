@@ -128,3 +128,17 @@ Quy ước chung: mỗi test là một chương trình C trong `tests/`, chạy 
 | Tiêu chí không đạt | Bất kỳ `CHECK` nào FAIL (mã thoát 1), hoặc quá 10 s (`alarm`) |
 | Kiểm chứng test | Đã chạy trên driver cố ý hỏng M4: cập nhật `head`/`count` (trong `sb_read`) và `count` (trong `sb_write`) trước khi gọi `copy_to_user`/`copy_from_user`. Kết quả: 4 FAIL, đều là kiểm tra "buffer vẫn nguyên" của (a), (b), (c), (d); các kiểm tra `EFAULT` vẫn PASS vì giá trị trả về đúng, chỉ trạng thái buffer sai. Mã thoát 1. Log: `logs/t09_mutant_commit_before_copy.log`. Hoàn nguyên driver: 12 PASS, mã thoát 0 |
 | Ghi chú | Fd đọc mở `O_NONBLOCK` để driver lỗi cho FAIL thay vì treo ở `read` blocking. Hai loại con trỏ sai kiểm hai tình huống khác nhau: lỗi ngay từ đầu (`(void *)1`) và lỗi giữa chừng khi copy (`edge`). |
+
+## T10 — poll báo đúng trạng thái đọc/ghi và đánh thức đúng lúc
+
+| Mục | Nội dung |
+|---|---|
+| Mã số | T10 (`tests/t10_poll.c`) |
+| Yêu cầu kiểm tra | Bảng "Hành vi bắt buộc", dòng 10: `poll()` mọi trường hợp báo đọc được khi có dữ liệu, ghi được khi còn chỗ trống |
+| Điều kiện ban đầu | Module `sbpipe.ko` đã nạp. `/dev/sbpipe0` rỗng (`drain(0)`). Fd đọc và fd ghi (blocking) cùng mở trên `/dev/sbpipe0`. Dung lượng `cap` lấy từ `get_cap()`. Trạng thái tức thời hỏi bằng `poll()` timeout 0; trạng thái chờ dùng thread gọi `poll()` timeout 8 s |
+| Các bước | P1. Buffer rỗng, còn writer: `poll` trên fd đọc (`POLLIN`) và fd ghi (`POLLOUT`).<br>P2. Ghi 3 byte: `poll` `POLLIN` và `POLLOUT`.<br>P3. Làm đầy buffer: `poll` `POLLOUT` và `POLLIN`.<br>P4. Đọc ra 1 byte (trống còn đúng 1 byte): `poll` `POLLOUT`.<br>P5. Thread `poll(POLLIN)` trên buffer rỗng; sau 300 ms ghi 1 byte.<br>P6. Làm đầy buffer; thread `poll(POLLOUT)`; sau 300 ms đọc ra 1 byte.<br>P7. Thread `poll(POLLIN)` trên buffer rỗng; sau 300 ms đóng fd ghi (writer cuối).<br>P8. Hết writer: `poll` khi rỗng; ghi 3 byte rồi đóng writer, `poll`; đọc hết 3 byte, `poll` |
+| Kết quả mong đợi | P1. Không `POLLIN`, không `POLLHUP`; có `POLLOUT`.<br>P2. Có `POLLIN`; vẫn có `POLLOUT`.<br>P3. Không `POLLOUT`; có `POLLIN`.<br>P4. Có `POLLOUT` (còn ít nhất 1 byte trống).<br>P5. Thread đang chờ; sau khi ghi, tỉnh dậy trong 5 s, `poll` trả 1 và báo `POLLIN`.<br>P6. Thread đang chờ; sau khi đọc, tỉnh dậy trong 5 s, `poll` trả 1 và báo `POLLOUT`.<br>P7. Thread đang chờ; sau khi writer cuối đóng, tỉnh dậy trong 5 s, `poll` trả 1 và báo `POLLHUP`.<br>P8. Rỗng, hết writer: `POLLHUP`, không `POLLIN`. Còn dữ liệu, hết writer: `POLLIN`, chưa `POLLHUP`. Đọc hết: chỉ còn `POLLHUP` |
+| Tiêu chí đạt | Cả 27 kiểm tra `CHECK` PASS, in `failures=0`, mã thoát 0 |
+| Tiêu chí không đạt | Bất kỳ `CHECK` nào FAIL (mã thoát 1), hoặc quá 10 s (`alarm`) |
+| Kiểm chứng test | Đã chạy trên driver cố ý hỏng: `sb_poll` thiếu `poll_wait` trên hàng đợi `wq`. Kết quả: P1 đến P5 PASS, P6 FAIL ở "poll tỉnh dậy trong vòng 5 s" (writer chờ `POLLOUT` không được `sb_read` đánh thức), test dừng sớm, `failures=1`, mã thoát 1. Log: `logs/t10_mutant_poll_no_wq.log`. Hoàn nguyên driver: 27 PASS, mã thoát 0 |
+| Ghi chú | `POLLHUP` chỉ báo khi `count == 0` và `writers == 0` (thiết kế điểm 5), nên khi còn dữ liệu mà hết writer chỉ báo `POLLIN`. Test này thay thế bản thử nghiệm ban đầu `test_poll.c`. |

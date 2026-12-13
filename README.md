@@ -18,7 +18,7 @@ Trường Đại học Công Nghệ - ĐHQGHN
 
 - 👤 Sinh viên: Phan Đăng Dương - MSSV 23020797
 - 📦 Repo: https://github.com/viepduong/LDD-FINAL-PROJECT-2026
-- 🏷️ Bản nộp: tag `v2` (xem mục 13 nếu có tag mới hơn)
+- 🏷️ Bản nộp: tag `v2`
 
 `sbpipe` phát triển từ driver `simplebuf` đã học trên lớp. Mỗi thiết bị là một ring buffer
 dùng chung giữa nhiều tiến trình đọc và ghi: không byte nào bị mất, bị đọc hai lần hoặc bị
